@@ -2,7 +2,7 @@ import { View, Text, TextInput } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
-import React, { forwardRef, useImperativeHandle } from "react";
+import React, { forwardRef, useImperativeHandle, useRef } from "react";
 
 /* Required fields (Angular parity) */
 const REQUIRED_FIELDS = [
@@ -28,6 +28,7 @@ const BankInfo = forwardRef(function BankInfo({
     ifscCode: "",
     accountNo: "",
   });
+  const lastValidRef = useRef<boolean | null>(null);
 
   const [districts, setDistricts] = useState<[string, string][]>([]);
   const [branches, setBranches] = useState<[string, string][]>([]);
@@ -185,6 +186,23 @@ const BankInfo = forwardRef(function BankInfo({
     ["315", "The Cooperative Bank"],
   ];
 
+  const onBankChange = (v: string) => {
+    setForm(prev => ({
+      ...prev,
+      bankName: v,
+      branchName: "",
+      ifscCode: "",
+    }));
+  };
+
+  const onBranchChange = (v: string) => {
+    setForm(prev => ({
+      ...prev,
+      branchName: v,
+      ifscCode: "",
+    }));
+  };
+
 
   useEffect(() => {
     setLoadingDistrict(true);
@@ -215,76 +233,21 @@ const BankInfo = forwardRef(function BankInfo({
 
   useEffect(() => {
     if (!form.branchName || !form.bankName || !form.district) return;
+
     setLoadingifsc(true);
 
-    setForm(prev => ({
-      ...prev,
-      ifscCode: "",
-    }));
-
-    const fetchIfsc = async () => {
-      try {
-        const res = await fetch(
-          `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getIFSCcodes?kon=08&bank_code=${form.bankName}&branch_code=${form.branchName}&state_code=08&district_code=${form.district}`,
-          {
-            method: "GET",
-          }
-        );
-
-        const text = await res.text();     // <-- FIXED
-        // console.log("IFSC:", text);
-
+    fetch(
+      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getIFSCcodes?kon=08&bank_code=${form.bankName}&branch_code=${form.branchName}&state_code=08&district_code=${form.district}`
+    )
+      .then(res => res.text())
+      .then(text => {
         setForm(prev => ({ ...prev, ifscCode: text }));
-
-        setLoadingifsc(false);
-
-      } catch (error) {
-        console.log(error);
-        setError("Network error");
-        setLoadingifsc(false);
-      }
-    };
-
-    fetchIfsc();
+      })
+      .catch(() => setError("Network error"))
+      .finally(() => setLoadingifsc(false));
   }, [form.branchName]);
 
-  /* -------- Bank → Branch cascade -------- */
-  useEffect(() => {
-    if (!form.bankName || !form.district) return;
 
-    setLoadingBranch(true);
-    setBranches([]);
-
-    // Reset dependent fields (Angular behavior)
-    setForm(prev => ({
-      ...prev,
-      branchName: "",
-      ifscCode: "",
-    }));
-
-    const fetchBranches = async () => {
-      try {
-        fetch(
-          `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getBranches?kon=08&district=${form.district}&bank_code=${form.bankName}`
-        )
-          .then(res => res.json())
-          .then(data => {
-            // expected: [{ branchCode, branchName, ifsc }]
-            const list = data.map((b: any) => [b.branch_code, b.branch_name]);
-            setBranches(list);
-          })
-          .catch(() => setBranches([]))
-          .finally(() => setLoadingBranch(false));
-      } catch (error) {
-        console.log(error)
-        setError("Network error")
-      }
-
-    }
-
-    fetchBranches();
-
-  }, [form.bankName, form.district]);
 
   useImperativeHandle(ref, () => ({
     commit() {
@@ -301,8 +264,12 @@ const BankInfo = forwardRef(function BankInfo({
       k => form[k as keyof typeof form]?.toString().trim()
     );
 
-    onValidityChange?.(valid);
+    if (valid !== lastValidRef.current) {
+      lastValidRef.current = valid;
+      onValidityChange?.(valid);
+    }
   }, [form]);
+
 
 
   /* ---------------- UI ---------------- */
@@ -329,7 +296,7 @@ const BankInfo = forwardRef(function BankInfo({
       <Label text="Bank Name" />
       <PickerBox
         value={form.bankName}
-        onChange={v => update("bankName", v)}
+        onChange={onBankChange}
         items={banks}
       />
 
@@ -338,7 +305,7 @@ const BankInfo = forwardRef(function BankInfo({
       <PickerBox
         value={form.branchName}
         disabled={!form.bankName || loadingBranch}
-        onChange={v => update("branchName", v)}
+        onChange={onBranchChange}
         items={[
           [
             "",

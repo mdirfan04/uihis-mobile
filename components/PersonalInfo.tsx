@@ -19,39 +19,47 @@ const REQUIRED_PERSONAL_FIELDS = [
     "income",
     "aadhaar",
 ] as const;
+const initialForm = {
+  applicantType: "",
+  applicantCategory: "",
+  socialStatus: "",
+  applicantName: "",
+  localName: "",
+  relationType: "",
+  relationName: "",
+  qualification: "",
+  gender: "",
+  age: "",
+  email: "",
+  income: "",
+  aadhaar: "",
+  rationCard: "",
+  voterId: "",
+  kisanCard: "",
+  pan: "",
+  mfmb: "",
+  ppp: "",
+};
 
 const PersonalInfo = forwardRef(function PersonalInfo({
-    onValidityChange,
+  initialValue,
+  onValidityChange,
 }: {
-    onValidityChange: (valid: boolean) => void;
+  initialValue?: Partial<typeof initialForm>;
+  onValidityChange: (valid: boolean) => void;
 }, ref) {
+
     const { updateFarmer } = useFarmer();
     console.log("personal info rendered")
 
 
 
     /* ---------------- FORM STATE ---------------- */
-    const [form, setForm] = useState({
-        applicantType: "",
-        applicantCategory: "",
-        socialStatus: "",
-        applicantName: "",
-        localName: "",
-        relationType: "",
-        relationName: "",
-        qualification: "",
-        gender: "",
-        age: "",
-        email: "",
-        income: "",
-        aadhaar: "",
-        rationCard: "",
-        voterId: "",
-        kisanCard: "",
-        pan: "",
-        mfmb: "",
-        ppp: "",
-    });
+    const [form, setForm] = useState(() => ({
+  ...initialForm,
+  ...initialValue,
+}));
+
 
     /* ---------------- MASTER DATA ---------------- */
     const [applicantTypes, setApplicantTypes] = useState<[string, string][]>([]);

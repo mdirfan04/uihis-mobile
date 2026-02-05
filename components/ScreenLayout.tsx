@@ -3,6 +3,7 @@ import { useState } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import Menu from "./Menu";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ScreenLayout({
   children,
@@ -12,16 +13,17 @@ export default function ScreenLayout({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    
-    <View style={styles.container}>
-      <Header onMenuPress={() => setMenuOpen(!menuOpen)} />
+    <SafeAreaView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <Header onMenuPress={() => setMenuOpen(!menuOpen)} />
 
-      <Menu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+        <Menu visible={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      <View style={styles.content}>{children}</View>
+        <View style={styles.content}>{children}</View>
 
-      <Footer />
-    </View>
+        <Footer />
+      </View>
+    </SafeAreaView>
   );
 }
 

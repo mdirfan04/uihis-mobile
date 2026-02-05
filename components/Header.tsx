@@ -28,8 +28,10 @@ export default function Header({ onMenuPress }: HeaderProps) {
 
 const styles = StyleSheet.create({
   image: {
-    width: "100%",
-    height: 120,
+    alignItems: "center",
+    justifyContent: "center",
+    width: 400,
+    height: 110,
   },
   menuBar: {
     height: 44,

@@ -70,8 +70,11 @@ const LandDetails = forwardRef(function LandDetails({
       setErrors(e);
       onChange(local, valid);
     }
-
   }));
+
+  useEffect(() => {
+    setLocal(value);
+  }, [value]);
 
   /* Fetch districts */
   useEffect(() => {
@@ -129,30 +132,29 @@ const LandDetails = forwardRef(function LandDetails({
       );
   }, [local.panchayat]);
 
-  /* Same as above address */
-  useEffect(() => {
-    if (!local.sameAsAboveAddress) return;
+  const onSameAsAboveToggle = (v: boolean) => {
+    setLocal(prev => {
+      if (v) {
+        return {
+          ...prev,
+          sameAsAboveAddress: true,
+          district: addressInfo.district,
+          block: addressInfo.mandal,
+          panchayat: addressInfo.panchayat,
+          village: addressInfo.village,
+        };
+      }
 
-    setLocal(prev => ({
-      ...prev,
-      district: addressInfo.district,
-      block: addressInfo.mandal,
-      panchayat: addressInfo.panchayat,
-      village: addressInfo.village,
-    }));
-  }, [local.sameAsAboveAddress]);
-
-  useEffect(() => {
-    if (local.sameAsAboveAddress) return;
-
-    setLocal(prev => ({
-      ...prev,
-      district: "",
-      block: "",
-      panchayat: "",
-      village: "",
-    }));
-  }, [local.sameAsAboveAddress]);
+      return {
+        ...prev,
+        sameAsAboveAddress: false,
+        district: "",
+        block: "",
+        panchayat: "",
+        village: "",
+      };
+    });
+  };
 
 
   /* ✅ ONLY place where parent is updated */
@@ -179,10 +181,10 @@ const LandDetails = forwardRef(function LandDetails({
       {errors.landSurveyNo && <Error text={errors.landSurveyNo} />}
 
       <Checkbox
-        label="Same as above address"
         checked={local.sameAsAboveAddress}
-        onChange={(v: boolean) => update("sameAsAboveAddress", v)}
+        onChange={onSameAsAboveToggle}
       />
+
 
       <>
         <Label text="District" />
