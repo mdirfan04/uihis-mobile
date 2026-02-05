@@ -4,9 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function WelcomeScreen() {
   const router = useRouter();
-    console.log("LOGCAT WORKING");
+  console.log("LOGCAT WORKING");
 
   return (
+    <SafeAreaView style={{ flex: 1 }}>
       <View style={styles.container}>
         <Text style={styles.title}>UIHIS</Text>
         <Text style={styles.subtitle}>
@@ -20,6 +21,7 @@ export default function WelcomeScreen() {
           <Text style={styles.buttonText}>Get Started</Text>
         </TouchableOpacity>
       </View>
+    </SafeAreaView>
   );
 }
 

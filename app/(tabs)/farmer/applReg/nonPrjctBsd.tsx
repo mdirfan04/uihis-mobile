@@ -116,19 +116,52 @@ export default function NonProjectBased() {
         />
 
         {/* Step Content */}
-        {currentStep === 0 && <PersonalInfo
-          onValidityChange={(valid) => {
-            setStepValid(s => {
-              const c = [...s];
-              c[0] = valid;
-              return c;
-            });
-          }}
-          ref={personalRef}
-        />}
+        {currentStep === 0 && (
+          <PersonalInfo
+            ref={personalRef}
+            initialValue={{
+              applicantType: farmer.appl_type,
+              applicantCategory: farmer.category_code,
+              socialStatus: farmer.caste_code,
+              applicantName: farmer.applicant_name,
+              localName: farmer.name_in_local_language,
+              relationType: farmer.so_wo_do_ho,
+              relationName: farmer.swdh_name,
+              qualification: farmer.qualification_code,
+              gender: farmer.gender,
+              age: String(farmer.applicant_age ?? ""),
+              email: farmer.email_id,
+              income: farmer.income,
+              aadhaar: farmer.aadhaar_no,
+              rationCard: farmer.ration_no,
+              voterId: farmer.ellection_no,
+              kisanCard: farmer.kissan_card_no,
+              pan: farmer.pan_card_no,
+              mfmb: farmer.mfmb,
+              ppp: farmer.uniqueid1,
+            }}
+            onValidityChange={(valid) => {
+              setStepValid(s => {
+                const c = [...s];
+                c[0] = valid;
+                return c;
+              });
+            }}
+          />
+        )}
 
         {currentStep === 1 && <AddressInfo
           ref={addressRef}
+          initialValue={{
+            district: farmer.district_code,
+            block: farmer.mandal_code,
+            panchayat: farmer.panchayat_code,
+            village: farmer.village_code,
+            habitation: farmer.habitation_code,
+            houseNo: farmer.h_no,
+            streetLocation: farmer.street_location,
+            pinCode: farmer.pin_code,
+          }}
           onChange={(d, v) => {
             updateFarmer({
               state_code: d.state,
