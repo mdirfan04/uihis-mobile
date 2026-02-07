@@ -12,13 +12,22 @@ const PhotoUpload = forwardRef(function PhotoUpload({
     onChange,
     onNext,
     onBack,
+    onValidityChange
 }: {
     value?: any;
     onChange: (data: any, isValid: boolean) => void;
     onNext: () => void;
     onBack: () => void;
+    onValidityChange?: (valid: boolean) => void;
 }, ref) {
     const [photo, setPhoto] = useState<any>(value || null);
+
+    useEffect(() => {
+        const isValid = !!photo;
+        requestAnimationFrame(() => {
+            onValidityChange?.(isValid);
+        });
+    }, [photo]);
     /* ---------------- PICK IMAGE ---------------- */
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -30,7 +39,7 @@ const PhotoUpload = forwardRef(function PhotoUpload({
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             allowsEditing: true,
-            quality: 1,
+            quality: 0.7,
         });
 
         if (result.canceled) return;
@@ -56,7 +65,15 @@ const PhotoUpload = forwardRef(function PhotoUpload({
     };
     useImperativeHandle(ref, () => ({
         commit() {
-            onChange(photo, true);
+            if (photo) {
+                onChange({
+                    uri: photo.uri,
+                    width: photo.width,
+                    height: photo.height,
+                    mimeType: photo.mimeType,
+                    fileName: photo.fileName
+                }, true);
+            }
         },
     }));
 

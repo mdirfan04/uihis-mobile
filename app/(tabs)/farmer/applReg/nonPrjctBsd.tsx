@@ -8,8 +8,8 @@ import PersonalInfo from "@/components/PersonalInfo";
 import PhotoUpload from "@/components/PhotoUpload";
 import Review from "@/components/Review";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef, useState, useCallback } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useFarmer from "../../../../components/context/FarmerContext";
 import { buildRegistrationPayload } from "../../../../components/serviceFolder/registration.service";
@@ -26,7 +26,7 @@ const steps = [
 ];
 
 export default function NonProjectBased() {
-
+  const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const personalRef = useRef<{ commit: () => void } | null>(null);
   const addressRef = useRef<{ commit: () => void } | null>(null);
@@ -40,67 +40,96 @@ export default function NonProjectBased() {
     Array(steps.length).fill(false)
   );
 
+  const personalInitial = useMemo(() => ({
+    applicantType: farmer.appl_type,
+    applicantCategory: farmer.category_code,
+    socialStatus: farmer.caste_code,
+    applicantName: farmer.applicant_name,
+    localName: farmer.name_in_local_language,
+    relationType: farmer.so_wo_do_ho,
+    relationName: farmer.swdh_name,
+    qualification: farmer.qualification_code,
+    gender: farmer.gender,
+    age: farmer.applicant_age ? String(farmer.applicant_age) : "",
+    email: farmer.email_id,
+    income: farmer.income,
+    aadhaar: farmer.aadhaar_no,
+    rationCard: farmer.ration_no,
+    voterId: farmer.ellection_no,
+    kisanCard: farmer.kissan_card_no,
+    pan: farmer.pan_card_no,
+    mfmb: farmer.mfmb,
+    ppp: farmer.uniqueid1,
+  }), [currentStep === 0]);
+
   const memoizedLandValue = useMemo(() => ({
-    totalLandArea: farmer.land_area,
+    totalLandArea: farmer.land_area_own,
     landSurveyNo: farmer.survey_no,
     district: farmer.district_code,
     block: farmer.mandal_code,
     panchayat: farmer.panchayat_code,
     village: farmer.village_code,
-    habitation: farmer.street_location,
+    habitation: farmer.habitation_code,
     sameAsAboveAddress: false,
-  }), [farmer.land_area, farmer.survey_no, farmer.district_code, farmer.mandal_code, farmer.panchayat_code, farmer.village_code, farmer.street_location]);
+  }), [farmer.land_area_own, farmer.survey_no, farmer.district_code, farmer.mandal_code, farmer.panchayat_code, farmer.village_code, farmer.street_location]);
 
   // Pass memoizedLandValue to the prop instead
-
-
-  // const updateStep = (
-  //   data: Partial<typeof farmer>,
-  //   valid: boolean,
-  //   stepIndex: number
-  // ) => {
-  //   updateFarmer(data);
-
-  //   setStepValid(prev => {
-  //     const copy = [...prev];
-  //     copy[stepIndex] = valid;
-  //     return copy;
-  //   });
-  // };
+  const handleValidityChange = useCallback((index: number, valid: boolean) => {
+    setStepValid(prev => {
+      if (prev[index] === valid) return prev; // Avoid unnecessary re-renders
+      const copy = [...prev];
+      copy[index] = valid;
+      return copy;
+    });
+  }, []);
 
 
   const submitApplication = async () => {
+    if (loading) return;
+    setLoading(true);
     const payload = buildRegistrationPayload(farmer);
+    if (!payload) return;
     console.log("POST PAYLOAD:", payload);
+    try {
+      const response = await fetch(
+        `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/AddBeneficiary?kon=08`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
 
-    await fetch(
-      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/AddBeneficiary?kon=08`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      if (response.ok) {
+        setCurrentStep(6);
+      } else {
+        Alert.alert("Error", "Server responded with an error. Please try again.");
       }
-    );
-
-    setCurrentStep(6);
+    } catch (error) {
+      console.error("POST FAILED:", error);
+      Alert.alert("Network Error", "Please check your internet connection.");
+    }
+    finally{
+      setLoading(false)
+    }
   }
 
   const goNext = () => {
-    if (currentStep === 0) personalRef.current?.commit();
-    if (currentStep === 1) addressRef.current?.commit();
-    if (currentStep === 2) bankRef.current?.commit();
-    if (currentStep === 3) landRef.current?.commit();
-    if (currentStep === 4) photoRef.current?.commit();
+    if (currentStep === 0 && personalRef.current) personalRef.current?.commit();
+    if (currentStep === 1 && addressRef.current) addressRef.current?.commit();
+    if (currentStep === 2 && bankRef.current) bankRef.current?.commit();
+    if (currentStep === 3 && landRef.current) landRef.current?.commit();
+    if (currentStep === 4 && photoRef.current) photoRef.current?.commit();
 
-    setCurrentStep(s => s + 1);
+    setCurrentStep(s => Math.min(s + 1, steps.length - 1));
   };
 
-  const goBack = () => setCurrentStep(s => s - 1);
+  const goBack = () => setCurrentStep(s => Math.max(s - 1, 0));
   return (
     <SafeAreaView style={styles.safeArea}>
       <Header />
 
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>
           Application Registration – Non Project Based
         </Text>
@@ -111,7 +140,7 @@ export default function NonProjectBased() {
           currentStep={currentStep}
           stepValid={stepValid}
           onStepPress={(i) => {
-            setCurrentStep(i);
+            if (i <= currentStep || stepValid[i - 1]) setCurrentStep(i);
           }}
         />
 
@@ -119,34 +148,8 @@ export default function NonProjectBased() {
         {currentStep === 0 && (
           <PersonalInfo
             ref={personalRef}
-            initialValue={{
-              applicantType: farmer.appl_type,
-              applicantCategory: farmer.category_code,
-              socialStatus: farmer.caste_code,
-              applicantName: farmer.applicant_name,
-              localName: farmer.name_in_local_language,
-              relationType: farmer.so_wo_do_ho,
-              relationName: farmer.swdh_name,
-              qualification: farmer.qualification_code,
-              gender: farmer.gender,
-              age: String(farmer.applicant_age ?? ""),
-              email: farmer.email_id,
-              income: farmer.income,
-              aadhaar: farmer.aadhaar_no,
-              rationCard: farmer.ration_no,
-              voterId: farmer.ellection_no,
-              kisanCard: farmer.kissan_card_no,
-              pan: farmer.pan_card_no,
-              mfmb: farmer.mfmb,
-              ppp: farmer.uniqueid1,
-            }}
-            onValidityChange={(valid) => {
-              setStepValid(s => {
-                const c = [...s];
-                c[0] = valid;
-                return c;
-              });
-            }}
+            initialValue={personalInitial}
+            onValidityChange={(v) => handleValidityChange(0, v)}
           />
         )}
 
@@ -162,7 +165,7 @@ export default function NonProjectBased() {
             streetLocation: farmer.street_location,
             pinCode: farmer.pin_code,
           }}
-          onChange={(d, v) => {
+          onChange={(d) => {
             updateFarmer({
               state_code: d.state,
               state_name: d.state,
@@ -182,11 +185,7 @@ export default function NonProjectBased() {
             });
           }}
           onValidityChange={(v) =>
-            setStepValid(s => {
-              const c = [...s];
-              c[1] = v;
-              return c;
-            })
+            handleValidityChange(1, v)
           }
         />}
 
@@ -200,13 +199,7 @@ export default function NonProjectBased() {
               account_no: d.accountNo,
             });
           }}
-          onValidityChange={(v) =>
-            setStepValid(s => {
-              const c = [...s];
-              c[2] = v;
-              return c;
-            })
-          }
+          onValidityChange={(v) => handleValidityChange(2, v)}
         />
         }
         {currentStep === 3 && <LandDetails
@@ -236,15 +229,19 @@ export default function NonProjectBased() {
               return c;
             });
           }}
+          onValidityChange={(v) => handleValidityChange(3, v)}
         />}
 
-        {currentStep === 4 && <PhotoUpload
-          ref={photoRef}
-          value={farmer.photo}
-          onChange={(d) => updateFarmer({ photo: d })}
-          onBack={() => setCurrentStep(3)}
-          onNext={() => setCurrentStep(5)}
-        />}
+        {currentStep === 4 && (
+          <PhotoUpload
+            ref={photoRef}
+            value={farmer.photo}
+            onValidityChange={(v) => handleValidityChange(4, v)} // Add this!
+            onChange={(d) => updateFarmer({ photo: d })}
+            onBack={goBack}
+            onNext={goNext}
+          />
+        )}
 
         {currentStep === 5 && <Review
           onEdit={setCurrentStep}
@@ -253,6 +250,7 @@ export default function NonProjectBased() {
             console.log("FINAL PAYLOAD:", farmer);
             submitApplication();
           }}
+          isSubmitting={loading}
         />}
 
         {currentStep == 6 && <Acknowledgement

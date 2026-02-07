@@ -23,6 +23,9 @@
     },
     "plugins": [
       "expo-router",
+      "expo-font",
+      "expo-camera",
+      "expo-location",
       [
         "expo-splash-screen",
         {
@@ -35,12 +38,11 @@
             "backgroundColor": "#000000"
           }
         }
-      ],
-      "expo-font"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": false
     },
     "extra": {
       "router": {},

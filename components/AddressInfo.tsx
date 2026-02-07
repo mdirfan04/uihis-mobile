@@ -2,8 +2,20 @@ import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import React, { useEffect, useState } from "react";
 import useFarmer from "./context/FarmerContext";
-import { forwardRef, useImperativeHandle, useRef } from "react";
+import { forwardRef, useImperativeHandle, useRef, memo } from "react";
 
+type AddressForm = {
+    state: string;
+    district: string;
+    block: string;
+    panchayat: string;
+    village: string;
+    habitation: string;
+    houseNo: string;
+    streetLocation: string;
+    addressInLocalLanguage: string;
+    pinCode: string;
+};
 /* ------------------ REQUIRED FIELDS ------------------ */
 const REQUIRED = [
     "district",
@@ -15,27 +27,29 @@ const REQUIRED = [
     "pinCode",
 ] as const;
 
-const AddressInfo = forwardRef(function AddressInfo({
+const AddressInfo = memo(forwardRef(function AddressInfo({
+    initialValue,
     onValidityChange,
     onChange,
 }: {
+    initialValue?: Partial<AddressForm>;
     onValidityChange?: (valid: boolean) => void;
-    onChange: (data: any, isValid: boolean) => void;
+    onChange: (data: AddressForm, isValid: boolean) => void;
 }, ref) {
     const { farmer } = useFarmer();
     console.log("addrs info rndrd")
     /* ------------------ LOCAL DRAFT STATE ------------------ */
-    const [form, setForm] = React.useState(() => ({
+    const [form, setForm] = useState<AddressForm>(() => ({
         state: "08",
-        district: "",
-        block: "",
-        panchayat: "",
-        village: "",
-        habitation: "",
-        houseNo: "",
-        streetLocation: "",
-        addressInLocalLanguage: "",
-        pinCode: "",
+        district: initialValue?.district ?? "",
+        block: initialValue?.block ?? "",
+        panchayat: initialValue?.panchayat ?? "",
+        village: initialValue?.village ?? "",
+        habitation: initialValue?.habitation ?? "",
+        houseNo: initialValue?.houseNo ?? "",
+        streetLocation: initialValue?.streetLocation ?? "",
+        addressInLocalLanguage: initialValue?.addressInLocalLanguage ?? "",
+        pinCode: initialValue?.pinCode ?? "",
     }));
 
     /* ------------------ INIT FROM PARENT (ONCE) ------------------ */
@@ -56,84 +70,111 @@ const AddressInfo = forwardRef(function AddressInfo({
     const safeFetch = async (
         url: string,
         setter: React.Dispatch<React.SetStateAction<[string, string][]>>,
-        loader?: React.Dispatch<React.SetStateAction<boolean>>
+        loader?: React.Dispatch<React.SetStateAction<boolean>>,
+        signal?: AbortSignal
     ) => {
-        let active = true;
+        if (signal?.aborted) return;
         loader?.(true);
-        setter([]);
-
         try {
-            const res = await fetch(url);
+            const res = await fetch(url, { signal });
             const data = await res.json();
-            if (active) setter(data.map((d: any) => Object.values(d).slice(0, 2)));
-        } catch {
-            if (active) setter([]);
+            if (!signal?.aborted) {
+                const formatted = Array.isArray(data)
+                    ? data.map((d: any) => Object.values(d).slice(0, 2))
+                    : [];
+                setter(formatted as [string, string][]);
+            }
+        } catch (e) {
+            if (!signal?.aborted) setter([]);
         } finally {
-            if (active) loader?.(false);
+            if (!signal?.aborted) loader?.(false);
         }
-
-        return () => {
-            active = false;
-        };
     };
 
     /* ------------------ FETCH DISTRICTS ------------------ */
     React.useEffect(() => {
         console.log("distritcs ldng")
+        const controller = new AbortController();
         safeFetch(
             "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08",
             setDistricts,
-            setLoadingDistrict
+            setLoadingDistrict,
+            controller.signal
         );
+        return () => controller.abort();
     }, []);
+
+    const onDistrictChange = (v: string) => {
+        setForm(prev => ({
+            ...prev,
+            district: v,
+            block: "",
+            panchayat: "",
+            village: "",
+        }));
+    };
+
+    const onBlockChange = (v: string) => {
+        setForm(prev => ({
+            ...prev,
+            block: v,
+            panchayat: "",
+            village: "",
+        }));
+    };
+
+    const onPanchayatChange = (v: string) => {
+        setForm(prev => ({
+            ...prev,
+            panchayat: v,
+            village: "",
+        }));
+    };
+
 
     /* ------------------ FETCH BLOCKS ------------------ */
     React.useEffect(() => {
-        if (!form.district) return;
+        if (!form.district) {
+            setBlocks([]);
+            return;
+        };
         console.log("mandals ldng")
-
-        setForm(prev => {
-            if (!prev.block && !prev.panchayat && !prev.village) return prev;
-            return { ...prev, block: "", panchayat: "", village: "" };
-        });
-
+        const controller = new AbortController()
         safeFetch(
             `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getMandals?kon=08&state_code=08&district_code=${form.district}`,
             setBlocks,
-            setLoadingBlock
+            setLoadingBlock,
+            controller.signal
         );
+        return () => controller.abort()
     }, [form.district]);
 
     /* ------------------ FETCH PANCHAYATS ------------------ */
     React.useEffect(() => {
         if (!form.block) return;
         console.log("panchyts ldng")
-        setForm(prev => {
-            if (!prev.panchayat && !prev.village) return prev;
-            return { ...prev, panchayat: "", village: "" };
-        });
-
+        const controller = new AbortController();
         safeFetch(
             `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getPanchayats?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}`,
             setPanchayats,
-            setLoadingPanchayat
+            setLoadingPanchayat,
+            controller.signal
         );
+        return () => controller.abort()
     }, [form.block]);
 
     /* ------------------ FETCH VILLAGES ------------------ */
     React.useEffect(() => {
         if (!form.panchayat) return;
         console.log("villages ldng")
-        setForm(prev => {
-            if (!prev.village) return prev;
-            return { ...prev, village: "" };
-        });
-
+        const controller = new AbortController();
         safeFetch(
             `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getVillages?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}&panchayat_code=${form.panchayat}`,
             setVillages,
-            setLoadingVillage
+            setLoadingVillage,
+            controller.signal
         );
+        return () => controller.abort()
     }, [form.panchayat]);
 
     /* ------------------ SAFE UPDATE ------------------ */
@@ -145,24 +186,28 @@ const AddressInfo = forwardRef(function AddressInfo({
         commit() {
             const valid = REQUIRED.every(k => {
                 if (k === "pinCode") return /^\d{6}$/.test(form.pinCode);
-                return form[k as keyof typeof form]?.toString().trim();
+                return form[k as keyof AddressForm]?.toString().trim();
             });
 
-            onChange(form, valid);
+            onChange(form, !!valid);
         },
     }));
 
-    // useEffect(() => {
-    //     const valid = REQUIRED.every(k => {
-    //         if (k === "pinCode") return /^\d{6}$/.test(form.pinCode);
-    //         return form[k]?.toString().trim();
-    //     });
+    useEffect(() => {
+        const valid = REQUIRED.every(k => {
+            if (k === "pinCode") return /^\d{6}$/.test(form.pinCode || "");
+            const val = form[k as keyof AddressForm];
+            return val && val.toString().trim().length > 0;
+        });
 
-    //     if (valid !== lastValidRef.current) {
-    //         lastValidRef.current = valid;
-    //         onValidityChange?.(valid);
-    //     }
-    // }, [form]);
+        if (lastValidRef.current !== valid) {
+            lastValidRef.current = valid;
+            // Pushing to next frame to prevent re-render loop crash
+            requestAnimationFrame(() => {
+                onValidityChange?.(valid);
+            });
+        }
+    }, [form]);
 
     /* ------------------ UI ------------------ */
     return (
@@ -178,24 +223,24 @@ const AddressInfo = forwardRef(function AddressInfo({
             <Label text="District" />
             <PickerBox
                 value={form.district}
-                onChange={v => update("district", v)}
-                items={[["", loadingDistrict ? "Loading..." : "--Select District--"], ...districts]}
+                onChange={onDistrictChange}
+                items={[["", loadingDistrict ? "Loading..." : "--Select District--"], ...(districts || [])]}
             />
 
             <Label text="Mandal" />
             <PickerBox
                 value={form.block}
                 disabled={!form.district || loadingBlock}
-                onChange={v => update("block", v)}
-                items={[["", loadingBlock ? "Loading..." : "--Select Mandal--"], ...blocks]}
+                onChange={onBlockChange}
+                items={[["", loadingBlock ? "Loading..." : "--Select Mandal--"], ...(blocks || [])]}
             />
 
             <Label text="Panchayat" />
             <PickerBox
                 value={form.panchayat}
                 disabled={!form.block || loadingPanchayat}
-                onChange={v => update("panchayat", v)}
-                items={[["", loadingPanchayat ? "Loading..." : "--Select Panchayat--"], ...panchayats]}
+                onChange={onPanchayatChange}
+                items={[["", loadingPanchayat ? "Loading..." : "--Select Panchayat--"], ...(panchayats || [])]}
             />
 
             <Label text="Village" />
@@ -203,7 +248,7 @@ const AddressInfo = forwardRef(function AddressInfo({
                 value={form.village}
                 disabled={!form.panchayat || loadingVillage}
                 onChange={v => update("village", v)}
-                items={[["", loadingVillage ? "Loading..." : "--Select Village--"], ...villages]}
+                items={[["", loadingVillage ? "Loading..." : "--Select Village--"], ...(villages || [])]}
             />
 
             <Label text="Habitation" optional />
@@ -251,7 +296,7 @@ const AddressInfo = forwardRef(function AddressInfo({
                 disabled />
         </View>
     );
-})
+}))
 
 export default AddressInfo;
 

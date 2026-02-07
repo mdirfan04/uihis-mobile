@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 
-
 export default function Acknowledgement({
   onExit,
   onApply
@@ -66,6 +65,7 @@ export default function Acknowledgement({
   
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchMasters = async () => {
       try {
         const [typeData, catData] = await Promise.all([
@@ -77,30 +77,28 @@ export default function Acknowledgement({
           ),
         ]);
 
-        const typeMap: Record<string, string> = {};
-        typeData.forEach((t: any) => {
-          typeMap[t.type_code] = t.type_name;
-        });
+        if (!controller.signal.aborted) {
+          const typeMap: Record<string, string> = {};
+          typeData?.forEach((t: any) => { typeMap[t.type_code] = t.type_name; });
 
-        const catMap: Record<string, string> = {};
-        catData.forEach((c: any) => {
-          catMap[c.category_code] = c.category_name;
-        });
+          const catMap: Record<string, string> = {};
+          catData?.forEach((c: any) => { catMap[c.category_code] = c.category_name; });
 
-        setApplicantTypeMap(typeMap);
-        setCategoryMap(catMap);
-
+          setApplicantTypeMap(typeMap);
+          setCategoryMap(catMap);
+        }
       } catch (err) {
         console.error("Failed to load master data", err);
       }
     };
 
     fetchMasters();
+    return () => controller.abort()
   }, []);
 
   const onFetch = async () => {
-
-    if (!farmer.appl_reg_no || farmer.appl_reg_no.length < 10) {
+    const regNo = farmer.appl_reg_no?.trim();
+    if (!regNo || regNo.length < 5) {
       setApiError("Please enter a valid Registration ID");
       return;
     }
@@ -135,34 +133,27 @@ export default function Acknowledgement({
       return;
     }
 
-    const row = ackData[0];
-
-    await generateAcknowledgementPDF({
-      registrationId: farmer.appl_reg_no,
-      applicantName: row.applicant_name,
-      relationName: row.swdh_name,
-
-      applicantType:
-        applicantTypeMap[row.appl_type] ?? row.appl_type,
-
-      applicantCategory:
-        categoryMap[row.category_code] ?? row.category_code,
-
-      componentType: row.component_type_name,
-      component: row.component_name,
-      subComponent: row.sub_component_name,
-      cropItem: row.crop_item_name,
-      landArea: row.land_area,
-      surveyNo: row.survey_no,
-      generatedOn: new Date().toLocaleString(),
-    });
+    try {
+      const row = ackData[0];
+      await generateAcknowledgementPDF({
+        registrationId: String(farmer.appl_reg_no || ""),
+        applicantName: String(row.applicant_name || "N/A"),
+        relationName: String(row.swdh_name || "N/A"),
+        applicantType: applicantTypeMap[row.appl_type] ?? String(row.appl_type || "N/A"),
+        applicantCategory: categoryMap[row.category_code] ?? String(row.category_code || "N/A"),
+        componentType: String(row.component_type_name || ""),
+        component: String(row.component_name || ""),
+        subComponent: String(row.sub_component_name || ""),
+        cropItem: String(row.crop_item_name || ""),
+        landArea: String(row.land_area || "0"),
+        surveyNo: String(row.survey_no || ""),
+        generatedOn: new Date().toLocaleString("en-IN"),
+      });
+    } catch (err) {
+      alert("Error generating PDF. Please check app permissions.");
+    }
 
   }
-
-
-    // const update = (key: keyof typeof farmer, value: string) => {
-    //   updateFarmer({ [key]: value } as any);
-    // };
 
     return (
       <ScrollView style={styles.container}>
@@ -212,7 +203,7 @@ export default function Acknowledgement({
             </TouchableOpacity>
 
             
-            <TouchableOpacity style={styles.exitBtn} onPress={()=>{router.push("/(tabs)/farmer/farmerHome")}}>
+            <TouchableOpacity style={styles.exitBtn} onPress={onExit}>
               <Text style={styles.exitText}>Exit</Text>
             </TouchableOpacity>
           </View>

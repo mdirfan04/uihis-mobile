@@ -1,10 +1,12 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SchemeFormProvider } from "@/components/context/SchemeFormContext";
 import { FarmerProvider } from "@/components/context/FarmerContext";
 import { ApplicationFormProvider } from "@/components/context/ApplicationFormContext";
 import { Stack } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+
 export default function RootLayout() {
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <FarmerProvider>
         <ApplicationFormProvider>
           <SchemeFormProvider>
@@ -12,5 +14,6 @@ export default function RootLayout() {
           </SchemeFormProvider>
         </ApplicationFormProvider>
       </FarmerProvider>
+    </GestureHandlerRootView>
   );
 }

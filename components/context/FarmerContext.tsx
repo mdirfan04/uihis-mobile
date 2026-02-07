@@ -165,7 +165,7 @@ const initialFarmerState: FarmerDTO = {
 
 const FarmerContext = createContext<FarmerContextType | undefined>(undefined);
 
-export const FarmerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const FarmerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [farmer, setFarmer] = useState<FarmerDTO>(initialFarmerState);
 
   const updateFarmer = React.useCallback((data: Partial<FarmerDTO>) => {
@@ -194,3 +194,5 @@ const useFarmer = () => {
 };
 
 export default useFarmer
+
+export {FarmerProvider}

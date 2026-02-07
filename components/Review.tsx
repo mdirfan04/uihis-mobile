@@ -6,18 +6,23 @@ type Props = {
   onEdit: (stepIndex: number) => void;
   onBack: () => void;
   onSubmit: () => void;
+  isSubmitting: boolean
 };
 export default function Review({
   onEdit,
   onBack,
   onSubmit,
+  isSubmitting
 }: Props) {
   const [accepted, setAccepted] = useState(false);
   const { farmer } = useFarmer();
   const maskAadhaar = (v?: string) =>
   v && v.length === 12 ? `XXXX-XXXX-${v.slice(-4)}` : show(v);
 
-  const show = (v?: string) => (v && v !== "" ? v : "Not provided");
+  const show = (v: any): string => {
+    if (v === undefined || v === null || v === "") return "Not provided";
+    return String(v);
+  };
 
   return (
     <ScrollView>
@@ -33,7 +38,7 @@ export default function Review({
           <Item label="Gender" value={show(farmer.gender)} />
           <Item label="Social status" value={show(farmer.caste_code)} />
           <Item label="Email" value={show(farmer.email_id)} />
-          <Item label="Age" value={show(String(farmer.applicant_age))} />
+          <Item label="Age" value={farmer.applicant_age ? `${farmer.applicant_age} Years` : "Not provided"} />
           <Item label="Aadhaar" value={maskAadhaar(farmer.aadhaar_no)} />
           <Item label="Category" value={show(farmer.category_code)} />
         </Section>
@@ -62,7 +67,7 @@ export default function Review({
 
         {/* LAND INFO */}
         <Section title="Land Details" onEdit={() => onEdit(3)}>
-          <Item label="Land Area" value={`${show(farmer.land_area)} Ha`} />
+          <Item label="Land Area" value={`${show(farmer.land_area_own)} Ha`} />
           <Item label="Survey No" value={show(farmer.survey_no)} />
           <Item label="Land District Code" value={show(farmer.ll_district_code)} />
           <Item label="Land Mandal Code" value={show(farmer.ll_mandal_code)} />
@@ -87,13 +92,13 @@ export default function Review({
 
         {/* ACTIONS */}
         <View style={styles.actions}>
-          <Pressable style={styles.btnSecondary} onPress={onBack}>
+          <Pressable style={styles.btnSecondary} onPress={onBack} disabled={isSubmitting}>
             <Text>Back</Text>
           </Pressable>
 
           <Pressable
-            style={[styles.btnPrimary, !accepted && { opacity: 0.5 }]}
-            disabled={!accepted}
+            style={[styles.btnPrimary, (!accepted || isSubmitting) && { opacity: 0.5 }]}
+            disabled={!accepted || isSubmitting}
             onPress={onSubmit}
           >
             <Text style={{ color: "#fff" }}>Submit Application</Text>

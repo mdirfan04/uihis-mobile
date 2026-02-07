@@ -203,22 +203,45 @@ const BankInfo = forwardRef(function BankInfo({
     }));
   };
 
+  useEffect(() => {
+    if (!form.bankName || !form.district) {
+      setBranches([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingBranch(true);
+
+    fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getBranches?kon=08&bank_code=${form.bankName}&district_code=${form.district}`, { signal: controller.signal })
+      .then(res => res.json())
+      .then(data => {
+        if (!controller.signal.aborted) {
+          const list = data.map((d: any) => [d.branch_code, d.branch_name]);
+          setBranches(list);
+        }
+      })
+      .catch(() => !controller.signal.aborted && setBranches([]))
+      .finally(() => !controller.signal.aborted && setLoadingBranch(false));
+
+    return () => controller.abort();
+  }, [form.bankName, form.district]);
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoadingDistrict(true);
     setDistricts([]);
     const fetchData = async () => {
       try {
-        await fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08`)
+        await fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08`, { signal: controller.signal })
           .then(res => res.json())
           .then(data => {
-            // Expected: [{ code: "01", name: "District A" }]
-            // console.log(data)
-            const list = data.map((d: any) => [d.district_code, d.district_name]);
-            setDistricts(list);
+            if (!controller.signal.aborted) {
+              const list = data.map((d: any) => [d.district_code, d.district_name]);
+              setDistricts(list);
+            }
           })
-          .catch(() => setDistricts([]))
-          .finally(() => setLoadingDistrict(false));
+          .catch(() => !controller.signal.aborted && setDistricts([]))
+          .finally(() => !controller.signal.aborted && setLoadingDistrict(false));
         // console.log(districts)
       }
 
@@ -234,29 +257,34 @@ const BankInfo = forwardRef(function BankInfo({
   useEffect(() => {
     if (!form.branchName || !form.bankName || !form.district) return;
 
+    const controller = new AbortController()
     setLoadingifsc(true);
 
     fetch(
-      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getIFSCcodes?kon=08&bank_code=${form.bankName}&branch_code=${form.branchName}&state_code=08&district_code=${form.district}`
+      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getIFSCcodes?kon=08&bank_code=${form.bankName}&branch_code=${form.branchName}&state_code=08&district_code=${form.district}`,
+      { signal: controller.signal }
     )
       .then(res => res.text())
       .then(text => {
-        setForm(prev => ({ ...prev, ifscCode: text }));
+        if (!controller.signal.aborted) {
+          setForm(prev => ({ ...prev, ifscCode: text.trim() }));
+        }
       })
-      .catch(() => setError("Network error"))
-      .finally(() => setLoadingifsc(false));
-  }, [form.branchName]);
+      .catch(() => console.error("IFSC Fetch failed"))
+      .finally(() => !controller.signal.aborted && setLoadingifsc(false));
 
-
+    return () => controller.abort()
+  }, [form.branchName, form.bankName, form.district]);
 
   useImperativeHandle(ref, () => ({
     commit() {
-      onChange(form, true);
+      const valid = REQUIRED_FIELDS.every(k => form[k as keyof typeof form]?.toString().trim());
+      onChange(form, valid);
     },
   }));
 
   const update = (key: keyof typeof form, value: string) => {
-    setForm(prev => ({ ...prev, [key]: value }));
+    setForm(prev => ({ ...prev, [key]: value || "" }));
   };
 
   useEffect(() => {
@@ -266,11 +294,11 @@ const BankInfo = forwardRef(function BankInfo({
 
     if (valid !== lastValidRef.current) {
       lastValidRef.current = valid;
-      onValidityChange?.(valid);
+      requestAnimationFrame(() => {
+        onValidityChange?.(valid);
+      });
     }
   }, [form]);
-
-
 
   /* ---------------- UI ---------------- */
   return (

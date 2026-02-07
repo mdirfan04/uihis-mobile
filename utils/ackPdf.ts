@@ -1,5 +1,7 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import * as FileSystem from "expo-file-system";
+import { Alert } from "react-native";
 
 type AckPdfProps = {
   registrationId: string;
@@ -16,20 +18,8 @@ type AckPdfProps = {
   generatedOn: string;
 };
 
-export const generateAcknowledgementPDF = async ({
-  registrationId,
-  applicantName,
-  relationName,
-  applicantType,
-  applicantCategory,
-  componentType,
-  component,
-  subComponent,
-  cropItem,
-  landArea,
-  surveyNo,
-  generatedOn,
-}: AckPdfProps) => {
+export const generateAcknowledgementPDF = async (props: AckPdfProps) => {
+  const clean = (val: string) => val ? String(val).replace(/["<>]/g, "") : "N/A";
   const html = `
   <html>
     <head>
@@ -37,7 +27,7 @@ export const generateAcknowledgementPDF = async ({
       <style>
         body {
           font-family: Arial, Helvetica, sans-serif;
-          padding: 24px;
+          padding: 40px;
           color: #000;
         }
 
@@ -110,23 +100,23 @@ export const generateAcknowledgementPDF = async ({
       <table>
         <tr>
           <td class="label">Registration ID</td>
-          <td>${registrationId}</td>
+          <td>${clean(props.registrationId)}</td>
         </tr>
         <tr>
           <td class="label">Applicant Name</td>
-          <td>${applicantName}</td>
+          <td>${clean(props.applicantName)}</td>
         </tr>
         <tr>
           <td class="label">Relation Name</td>
-          <td>S/O - ${relationName}</td>
+          <td>S/O - ${clean(props.relationName)}</td>
         </tr>
         <tr>
           <td class="label">Applicant Type</td>
-          <td>${applicantType}</td>
+          <td>${clean(props.applicantType)}</td>
         </tr>
         <tr>
           <td class="label">Applicant Category</td>
-          <td>${applicantCategory}</td>
+          <td>${clean(props.applicantCategory)}</td>
         </tr>
       </table>
 
@@ -134,27 +124,27 @@ export const generateAcknowledgementPDF = async ({
       <table>
         <tr>
           <td class="label">Component Type</td>
-          <td>${componentType}</td>
+          <td>${clean(props.componentType)}</td>
         </tr>
         <tr>
           <td class="label">Component</td>
-          <td>${component}</td>
+          <td>${clean(props.component)}</td>
         </tr>
         <tr>
           <td class="label">Sub Component</td>
-          <td>${subComponent}</td>
+          <td>${clean(props.subComponent)}</td>
         </tr>
         <tr>
           <td class="label">Crop / Item</td>
-          <td>${cropItem}</td>
+          <td>${clean(props.cropItem)}</td>
         </tr>
         <tr>
           <td class="label">Land Area</td>
-          <td>${landArea}</td>
+          <td>${clean(props.landArea)}</td>
         </tr>
         <tr>
           <td class="label">Survey Number</td>
-          <td>${surveyNo}</td>
+          <td>${clean(props.surveyNo)}</td>
         </tr>
       </table>
 
@@ -164,19 +154,38 @@ export const generateAcknowledgementPDF = async ({
       </div>
 
       <div class="footer">
-        Generated on ${generatedOn} <br />
+        Generated on ${clean(props.generatedOn)} <br />
         This is a system-generated acknowledgement and does not require a signature.
       </div>
     </body>
   </html>
   `;
 
-  const file = await Print.printToFileAsync({
-    html,
-    base64: false,
-  });
+  try {
+    const file = await Print.printToFileAsync({
+      html,
+      base64: false,
+    });
 
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri);
+    // FIX: Verify the file was actually created before sharing
+    const fileInfo = await FileSystem.getInfoAsync(file.uri);
+
+    if (!fileInfo.exists) {
+      throw new Error("PDF file was not generated.");
+    }
+
+    if (await Sharing.isAvailableAsync()) {
+      // FIX: Specify mimeType to help Android find the right app
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: 'Download Acknowledgement',
+        UTI: 'com.adobe.pdf',
+      });
+    } else {
+      Alert.alert("Sharing not available", "Your device does not support file sharing.");
+    }
+  } catch (error) {
+    console.error("PDF Error:", error);
+    Alert.alert("Error", "Failed to generate or share the PDF.");
   }
 };

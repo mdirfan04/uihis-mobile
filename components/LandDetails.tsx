@@ -39,7 +39,7 @@ const LandDetails = forwardRef(function LandDetails({
 
   const getErrors = (v: LandValue) => {
     const e: any = {};
-    if (!landAreaRegex.test(v.totalLandArea))
+    if (!landAreaRegex.test(v.totalLandArea || ""))
       e.totalLandArea = "Invalid land area";
     if (!v.landSurveyNo?.trim())
       e.landSurveyNo = "Survey number required";
@@ -59,7 +59,9 @@ const LandDetails = forwardRef(function LandDetails({
     const isValid = Object.keys(e).length === 0;
     if (isValid !== lastValidRef.current) {
       lastValidRef.current = isValid;
-      onValidityChange?.(isValid);
+      requestAnimationFrame(() => {
+        onValidityChange?.(isValid);
+      });
     }
   }, [local]);
 
@@ -72,94 +74,94 @@ const LandDetails = forwardRef(function LandDetails({
     }
   }));
 
-  useEffect(() => {
-    setLocal(value);
-  }, [value]);
-
   /* Fetch districts */
   useEffect(() => {
+    const controller = new AbortController()
     fetch(
-      "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08"
+      "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08",
+      { signal: controller.signal }
     )
       .then(res => res.json())
-      .then(data =>
-        setDistricts(
-          data.map((d: any) => [d.district_code, d.district_name])
-        )
-      );
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setDistricts(data.map((d: any) => [d.district_code, d.district_name]));
+        }
+      }
+      )
+      .catch(() => { });
+    return () => controller.abort();
   }, []);
 
   /* Fetch blocks */
   useEffect(() => {
     if (!local.district) return;
     setBlocks([]);
+    const controller = new AbortController()
     fetch(
-      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getMandals?kon=08&state_code=08&district_code=${local.district}`
+      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getMandals?kon=08&state_code=08&district_code=${local.district}`, { signal: controller.signal }
     )
       .then(res => res.json())
-      .then(data =>
-        setBlocks(data.map((b: any) => [b.mandal_code, b.mandal_name]))
-      );
+      .then(data => {
+        if (!controller.signal.aborted)
+          setBlocks(data.map((b: any) => [b.mandal_code, b.mandal_name]))
+      }
+      )
+      .catch(() => { });
+    return () => controller.abort();
   }, [local.district]);
 
   /* Fetch panchayats */
   useEffect(() => {
     if (!local.block) return;
     setPanchayats([]);
+    const controller = new AbortController()
     fetch(
-      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getPanchayats?kon=08&state_code=08&district_code=${local.district}&mandal_code=${local.block}`
+      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getPanchayats?kon=08&state_code=08&district_code=${local.district}&mandal_code=${local.block}`, {signal: controller.signal}
     )
       .then(res => res.json())
-      .then(data =>
+      .then(data => {
+        if(!controller.signal.aborted)
         setPanchayats(
           data.map((p: any) => [p.panchayat_code, p.panchayat_name])
         )
-      );
+      }
+      ).catch(() => {});
+    return () => controller.abort();
   }, [local.block]);
 
   /* Fetch villages */
   useEffect(() => {
-    if (!local.panchayat) return;
+    if (!local.panchayat || !local.district || !local.block) return;
     setVillages([]);
+    const controller = new AbortController()
     fetch(
-      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getVillages?kon=08&state_code=08&district_code=${local.district}&mandal_code=${local.block}&panchayat_code=${local.panchayat}`
+      `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getVillages?kon=08&state_code=08&district_code=${local.district}&mandal_code=${local.block}&panchayat_code=${local.panchayat}`, {signal: controller.signal}
     )
       .then(res => res.json())
-      .then(data =>
+      .then(data =>{
+        if(!controller.signal.aborted)
         setVillages(
           data.map((v: any) => [v.village_code, v.village_name])
         )
-      );
-  }, [local.panchayat]);
+      }
+      ).catch(() => {});
+    return () => controller.abort();
+  }, [local.panchayat, local.block, local.district]);
 
   const onSameAsAboveToggle = (v: boolean) => {
-    setLocal(prev => {
-      if (v) {
-        return {
-          ...prev,
-          sameAsAboveAddress: true,
-          district: addressInfo.district,
-          block: addressInfo.mandal,
-          panchayat: addressInfo.panchayat,
-          village: addressInfo.village,
-        };
-      }
-
-      return {
-        ...prev,
-        sameAsAboveAddress: false,
-        district: "",
-        block: "",
-        panchayat: "",
-        village: "",
-      };
-    });
+    setLocal(prev => ({
+      ...prev,
+      sameAsAboveAddress: v,
+      district: v ? addressInfo.district : "",
+      block: v ? addressInfo.mandal : "",
+      panchayat: v ? addressInfo.panchayat : "",
+      village: v ? addressInfo.village : "",
+    }));
   };
-
 
   /* ✅ ONLY place where parent is updated */
   const update = (k: keyof LandValue, v: any) => {
-    setLocal(prev => ({ ...prev, [k]: v }));
+    setLocal(prev => ({ ...prev, [k]: v || "" }));
   };
 
   return (
