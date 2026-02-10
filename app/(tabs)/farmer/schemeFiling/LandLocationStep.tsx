@@ -10,7 +10,18 @@ import {
 import { Picker } from "@react-native-picker/picker";
 import { useSchemeForm } from "@/components/context/SchemeFormContext";
 import { router } from "expo-router";
+import Stepper from "@/components/SchemeStepper";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 
+const steps = [
+  'Component Details',
+  'Land Area & Other Details',
+  'Land Location',
+  'Review & Edit',
+];
 export default function LandLocationStep() {
   const { form, updateForm } = useSchemeForm();
   const [draft, setDraft] = useState(() => ({
@@ -37,6 +48,10 @@ export default function LandLocationStep() {
   const [loadingMandal, setLoadingMandal] = useState(false);
   const [loadingPanchayat, setLoadingPanchayat] = useState(false);
   const [loadingVillage, setLoadingVillage] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [stepValid, setStepValid] = useState<boolean[]>(
+    Array(steps.length).fill(false)
+  );
 
   /* ------------------ HELPERS ------------------ */
   const updateAddress = (key: string, value: string) => {
@@ -211,65 +226,106 @@ export default function LandLocationStep() {
 
   /* ------------------ UI ------------------ */
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>Land Location</Text>
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={80}
+        contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Header />
+        <Stepper
+          currentStep={currentStep}
+          stepValid={stepValid}
+          onStepPress={(i) => {
+            setCurrentStep(i);
+            if (i == 0) {
+              setStepValid(s => {
+                const c = [...s];
+                c[0] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/compDtls')
+            }
+            else if (i == 1) {
+              setStepValid(s => {
+                const c = [...s];
+                c[1] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/LandAreaStep')
+            }
+            else {
+              setStepValid(s => {
+                const c = [...s];
+                c[3] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/ReviewStep')
+            }
+          }}
+        />
+        <Text style={styles.title}>Land Location</Text>
 
-      <Label text="State" />
-      <DisabledInput value="HARYANA" />
+        <Label text="State" />
+        <DisabledInput value="HARYANA" />
 
-      <Label text="District" />
-      <PickerBox
-        value={draft.address.district}
-        onChange={v => updateAddress("district", v)}
-        items={[["", loadingDistrict ? "Loading..." : "--Select District--"], ...districts]}
-      />
+        <Label text="District" />
+        <PickerBox
+          value={draft.address.district}
+          onChange={v => updateAddress("district", v)}
+          items={[["", loadingDistrict ? "Loading..." : "--Select District--"], ...districts]}
+        />
 
-      <Label text="Mandal" />
-      <PickerBox
-        value={draft.address.mandal}
-        disabled={!draft.address.district || loadingMandal}
-        onChange={v => updateAddress("mandal", v)}
-        items={[["", loadingMandal ? "Loading..." : "--Select Mandal--"], ...mandals]}
-      />
+        <Label text="Mandal" />
+        <PickerBox
+          value={draft.address.mandal}
+          disabled={!draft.address.district || loadingMandal}
+          onChange={v => updateAddress("mandal", v)}
+          items={[["", loadingMandal ? "Loading..." : "--Select Mandal--"], ...mandals]}
+        />
 
-      <Label text="Panchayat" />
-      <PickerBox
-        value={draft.address.panchayat}
-        disabled={!draft.address.mandal || loadingPanchayat}
-        onChange={v => updateAddress("panchayat", v)}
-        items={[["", loadingPanchayat ? "Loading..." : "--Select Panchayat--"], ...panchayats]}
-      />
+        <Label text="Panchayat" />
+        <PickerBox
+          value={draft.address.panchayat}
+          disabled={!draft.address.mandal || loadingPanchayat}
+          onChange={v => updateAddress("panchayat", v)}
+          items={[["", loadingPanchayat ? "Loading..." : "--Select Panchayat--"], ...panchayats]}
+        />
 
-      <Label text="Village" />
-      <PickerBox
-        value={draft.address.village}
-        disabled={!draft.address.panchayat || loadingVillage}
-        onChange={v => updateAddress("village", v)}
-        items={[["", loadingVillage ? "Loading..." : "--Select Village--"], ...villages]}
-      />
+        <Label text="Village" />
+        <PickerBox
+          value={draft.address.village}
+          disabled={!draft.address.panchayat || loadingVillage}
+          onChange={v => updateAddress("village", v)}
+          items={[["", loadingVillage ? "Loading..." : "--Select Village--"], ...villages]}
+        />
 
-      <Label text="Habitation" optional />
-      <PickerBox
-        value={draft.address.habitation}
-        onChange={v => updateAddress("habitation", v)}
-        items={[
-          ["", "--Select Habitation--"],
-          ["1", "Habitation 1"],
-          ["2", "Habitation 2"],
-          ["3", "Habitation 3"],
-        ]}
-      />
+        <Label text="Habitation" optional />
+        <PickerBox
+          value={draft.address.habitation}
+          onChange={v => updateAddress("habitation", v)}
+          items={[
+            ["", "--Select Habitation--"],
+            ["1", "Habitation 1"],
+            ["2", "Habitation 2"],
+            ["3", "Habitation 3"],
+          ]}
+        />
 
-      <View style={styles.btnRow}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.btnText}>Back</Text>
-        </TouchableOpacity>
+        <View style={styles.btnRow}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+            <Text style={styles.btnText}>Back</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.nextBtn} onPress={onNext}>
-          <Text style={styles.btnText}>Next</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+          <TouchableOpacity style={styles.nextBtn} onPress={onNext}>
+            <Text style={styles.btnText}>Next</Text>
+          </TouchableOpacity>
+        </View>
+        <Footer />
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -325,8 +381,26 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: "hidden",
   },
-  btnRow: { flexDirection: "row", marginTop: 20, gap: 12 },
-  backBtn: { flex: 1, padding: 12, backgroundColor: "#9e9e9e", borderRadius: 6 },
-  nextBtn: { flex: 1, padding: 12, backgroundColor: "#2e7d32", borderRadius: 6 },
-  btnText: { color: "#fff", textAlign: "center", fontWeight: "600" },
+  btnRow: { flexDirection: "row",justifyContent: "space-around", marginTop: 20, gap: 12 },
+  backBtn: { 
+    width: "40%",
+    marginTop: 24,
+    marginBottom: 32,  
+    padding: 12, 
+    backgroundColor: "#9e9e9e", 
+    borderRadius: 6 
+  },
+  nextBtn: { 
+    width: "40%",
+    marginTop: 24,
+    marginBottom: 32, 
+    padding: 12, 
+    backgroundColor: "#2e7d32", 
+    borderRadius: 6 
+  },
+  btnText: { 
+    color: "#fff", 
+    textAlign: "center", 
+    fontWeight: "600" 
+  },
 });

@@ -5,17 +5,16 @@ import { useEffect, useState } from "react";
 import {
     Image,
     Pressable,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import useFarmer from "../../../components/context/FarmerContext";
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 const generateCaptcha = () => {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let result = "";
     for (let i = 0; i < 5; i++) {
         result += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -93,17 +92,22 @@ function FarmerLogin() {
             const result = await res.json();
             if (!Array.isArray(result) || result.length === 0) {
                 setError("No beneficiary data found");
-                return;
-            }
+                updateFarmer({
+                    applicant_name: "Not Registered",
+                    appl_reg_no: "Not Registered",
+                    mobile_no: mobile
+                })
+            } else {
 
-            // console.log(res)
-            // const parsed = JSON.parse(result);
-            updateFarmer({
-                applicant_name: result[0].applicant_name,
-                swdh_name: result[0].swdh_name,
-                appl_reg_no: result[0].appl_reg_no,
-                mobile_no: mobile,
-            });
+                // console.log(res)
+                // const parsed = JSON.parse(result);
+                updateFarmer({
+                    applicant_name: result[0].applicant_name,
+                    swdh_name: result[0].swdh_name,
+                    appl_reg_no: result[0].appl_reg_no,
+                    mobile_no: mobile,
+                });
+            }
             // console.log(farmer)
             setTimeout(() => {
                 router.replace("/farmer/farmerHome");
@@ -113,133 +117,134 @@ function FarmerLogin() {
 
     return (
         <ScreenLayout>
-            <SafeAreaView style={styles.safeArea}>
-                <ScrollView contentContainerStyle={styles.container}>
-                    {/* Welcome */}
-                    <Text style={styles.welcome}>WELCOME TO HARYANA</Text>
+            <KeyboardAwareScrollView
+                enableOnAndroid
+                keyboardShouldPersistTaps="handled"
+                extraScrollHeight={80}
+                contentContainerStyle={styles.container}
+            >
 
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <Image
-                            source={require("../../../assets/images/loginlogo.png")}
-                            style={styles.logo}
-                        />
-                        <Text style={styles.headerText}>Farmer LOGIN</Text>
-                    </View>
+                {/* <ScrollView contentContainerStyle={[styles.container]} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}> */}
+                {/* Welcome */}
+                <Text style={styles.welcome}>WELCOME TO HARYANA</Text>
 
-                    <View style={styles.divider} />
-
-                    {/* MFMB No */}
-                    <TextInput
-                        placeholder="Enter MFMB No (Optional)"
-                        keyboardType="number-pad"
-                        value={mfmb}
-                        onChangeText={setMfmb}
-                        style={styles.input}
+                {/* Header */}
+                <View style={styles.header}>
+                    <Image
+                        source={require("../../../assets/images/loginlogo.png")}
+                        style={styles.logo}
                     />
+                    <Text style={styles.headerText}>Farmer LOGIN</Text>
+                </View>
+
+                <View style={styles.divider} />
+
+                {/* MFMB No */}
+                <TextInput
+                    placeholder="Enter MFMB No (Optional)"
+                    keyboardType="number-pad"
+                    value={mfmb}
+                    onChangeText={setMfmb}
+                    style={styles.input}
+                />
 
 
-                    {/* Mobile No */}
-                    <TextInput
-                        placeholder="Enter Registered Mobile No"
-                        keyboardType="number-pad"
-                        maxLength={10}
-                        value={mobile}
-                        onChangeText={setMobile}
-                        style={styles.input}
-                    />
+                {/* Mobile No */}
+                <TextInput
+                    placeholder="Enter Registered Mobile No"
+                    keyboardType="number-pad"
+                    maxLength={10}
+                    value={mobile}
+                    onChangeText={setMobile}
+                    style={styles.input}
+                />
 
 
 
-                    {/* Warning */}
-                    <Text style={styles.warning}>
-                        Change Mobile No, If shown no is not Valid. Before clicking GET OTP..
+                {/* Warning */}
+                <Text style={styles.warning}>
+                    Change Mobile No, If shown no is not Valid. Before clicking GET OTP..
+                </Text>
+
+                {/* Get OTP */}
+                <Pressable
+                    style={[
+                        styles.primaryBtn,
+                        otpSent && { backgroundColor: "#9e9e9e" },
+                    ]}
+                    disabled={otpSent}
+                    onPress={sendOtp}
+                >
+                    <Text style={styles.btnText}>
+                        {otpSent ? "OTP Sent" : "Get OTP"}
                     </Text>
+                </Pressable>
 
-                    {/* Get OTP */}
+
+
+                {/* OTP Input */}
+                <TextInput
+                    placeholder="Enter OTP"
+                    keyboardType="number-pad"
+                    value={otp}
+                    onChangeText={setOtp}
+                    style={styles.input}
+                />
+
+
+                {/* OTP Info */}
+                <Text style={styles.otpInfo}>
+                    OTP Valid For 10 Minutes. Wait for SMS OTP
+                </Text>
+                <Text style={styles.otpInfo}>
+                    {sentotp}
+                </Text>
+                {/* CAPTCHA */}
+                <View style={styles.captchaWrapper}>
+                    <Captcha value={captcha} />
+
                     <Pressable
-                        style={[
-                            styles.primaryBtn,
-                            otpSent && { backgroundColor: "#9e9e9e" },
-                        ]}
-                        disabled={otpSent}
-                        onPress={sendOtp}
-                    >
-                        <Text style={styles.btnText}>
-                            {otpSent ? "OTP Sent" : "Get OTP"}
-                        </Text>
-                    </Pressable>
-
-
-
-                    {/* OTP Input */}
-                    <TextInput
-                        placeholder="Enter OTP"
-                        keyboardType="number-pad"
-                        value={otp}
-                        onChangeText={setOtp}
-                        style={styles.input}
-                    />
-
-
-                    {/* OTP Info */}
-                    <Text style={styles.otpInfo}>
-                        OTP Valid For 10 Minutes. Wait for SMS OTP
-                    </Text>
-                    <Text style={styles.otpInfo}>
-                        {sentotp}
-                    </Text>
-                    {/* CAPTCHA */}
-                    <View style={styles.captchaWrapper}>
-                        <Captcha value={captcha} />
-
-                        <Pressable
-                            style={styles.reloadBtn}
-                            onPress={() => {
-                                setCaptcha(generateCaptcha());
-                                setCaptchaInput("");
-                                setError("");
-                            }}
-                        >
-                            <Text style={styles.reloadText}>↻</Text>
-                        </Pressable>
-                    </View>
-
-                    <TextInput
-                        placeholder="Enter CAPTCHA"
-                        value={captchaInput}
-                        onChangeText={setCaptchaInput}
-                        style={styles.input}
-                    />
-
-                    {/* Login Button */}
-                    <Pressable
-                        style={styles.primaryBtn}
+                        style={styles.reloadBtn}
                         onPress={() => {
-                            // CAPTCHA check
-                            if (captchaInput.toUpperCase() !== captcha) {
-                                setError("Invalid CAPTCHA");
-                                return;
-                            }
-                            verifyOtp()
+                            setCaptcha(generateCaptcha());
+                            setCaptchaInput("");
+                            setError("");
                         }}
                     >
-                        <Text style={styles.btnText}>Login</Text>
+                        <Text style={styles.reloadText}>↻</Text>
                     </Pressable>
+                </View>
 
-                    {error ? <Text style={styles.errorText}>{error}</Text> : null}
-                </ScrollView>
-            </SafeAreaView>
+                <TextInput
+                    placeholder="Enter CAPTCHA"
+                    value={captchaInput}
+                    onChangeText={setCaptchaInput}
+                    style={styles.input}
+                />
+
+                {/* Login Button */}
+                <Pressable
+                    style={styles.primaryBtn}
+                    onPress={() => {
+                        // CAPTCHA check
+                        if (captchaInput.toUpperCase() !== captcha) {
+                            setError("Invalid CAPTCHA");
+                            return;
+                        }
+                        verifyOtp()
+                    }}
+                >
+                    <Text style={styles.btnText}>Login</Text>
+                </Pressable>
+
+                {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+            </KeyboardAwareScrollView>
         </ScreenLayout>
     );
 }
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        // backgroundColor: "#8fbc8f",
-    },
-
     container: {
         padding: 20,
         alignItems: "center",

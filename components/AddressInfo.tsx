@@ -56,10 +56,10 @@ const AddressInfo = memo(forwardRef(function AddressInfo({
     const lastValidRef = useRef<boolean | null>(null);
 
     /* ------------------ DROPDOWN DATA ------------------ */
-    const [districts, setDistricts] = React.useState<[string, string][]>([]);
-    const [blocks, setBlocks] = React.useState<[string, string][]>([]);
-    const [panchayats, setPanchayats] = React.useState<[string, string][]>([]);
-    const [villages, setVillages] = React.useState<[string, string][]>([]);
+    const [districts, setDistricts] = useState<[string, string][]>([]);
+    const [blocks, setBlocks] = useState<[string, string][]>([]);
+    const [panchayats, setPanchayats] = useState<[string, string][]>([]);
+    const [villages, setVillages] = useState<[string, string][]>([]);
 
     const [loadingDistrict, setLoadingDistrict] = React.useState(false);
     const [loadingBlock, setLoadingBlock] = React.useState(false);

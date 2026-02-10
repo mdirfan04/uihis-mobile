@@ -212,7 +212,7 @@ const BankInfo = forwardRef(function BankInfo({
     const controller = new AbortController();
     setLoadingBranch(true);
 
-    fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getBranches?kon=08&bank_code=${form.bankName}&district_code=${form.district}`, { signal: controller.signal })
+    fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getBranches?kon=08&bank_code=${form.bankName}&district=${form.district}`, { signal: controller.signal })
       .then(res => res.json())
       .then(data => {
         if (!controller.signal.aborted) {

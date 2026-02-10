@@ -27,8 +27,6 @@ export default function FarmerHome() {
   const { farmer, resetFarmer, updateFarmer } = useFarmer();
 
   const onSchemeFilingPress = () => {
-    // console.log(applicantData[0].appl_reg_no)
-    // updateForm("registrationId", applicantData[0].appl_reg_no);
     router.push("/(tabs)/farmer/schemeFiling/SchemeFilingHome")
   };
 
@@ -79,8 +77,6 @@ export default function FarmerHome() {
       active = false;
     };
   }, []);
-
-
 
   useEffect(() => {
     Animated.parallel([

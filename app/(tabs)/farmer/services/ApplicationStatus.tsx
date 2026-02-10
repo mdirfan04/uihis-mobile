@@ -13,9 +13,10 @@ import {
     View,
 } from "react-native";
 import useSchemeForm from "../../../../components/context/SchemeFormContext";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const generateCaptcha = (length = 5) => {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijklmnopqrstuvwxzy23456789";
     return Array.from({ length }, () =>
         chars.charAt(Math.floor(Math.random() * chars.length))
     ).join("");
@@ -153,32 +154,15 @@ export default function ApplicationAcknowledgement() {
         }
     };
 
-    // const onPrintAcknowledgement = async () => {
-    //     if (!ackData.length) {
-    //         alert("Please fetch acknowledgement first");
-    //         return;
-    //     }
-
-    //     const data = ackData[0];
-
-    //     await generateAcknowledgementPDF({ 
-    //         registrationId: form.registrationId,
-    //         applicantName: data.applicant_name,
-    //         relationName: data.swdh_name,
-    //         applicantType: applicantTypeMap[data.appl_type] || data.appl_type,
-    //         applicantCategory: categoryMap[data.category_code] || data.category_code,
-    //         componentType: data.component_type_name,
-    //         component: data.component_name,
-    //         subComponent: data.sub_component_name,
-    //         cropItem: data.crop_item_name,
-    //         landArea: data.land_area,
-    //         surveyNo: data.survey_no,
-    //         generatedOn: new Date().toLocaleString(),
-    //     });
-    // };
 
     return (
-        <ScrollView style={styles.container}>
+        <KeyboardAwareScrollView
+            enableOnAndroid
+            keyboardShouldPersistTaps="handled"
+            extraScrollHeight={80}
+            contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+            showsVerticalScrollIndicator={false}
+        >
             <Header />
             {/* Title Bar */}
             <View style={styles.titleBar}>
@@ -300,7 +284,7 @@ export default function ApplicationAcknowledgement() {
                 </View>
             )}
 
-            <TouchableOpacity style={styles.exitBtn} onPress={()=>router.back()}>
+            <TouchableOpacity style={styles.exitBtn} onPress={() => router.back()}>
                 <Text style={styles.exitText}>Exit</Text>
             </TouchableOpacity>
 
@@ -317,7 +301,7 @@ export default function ApplicationAcknowledgement() {
                 <Text style={styles.btnText}>Exit</Text>
             </TouchableOpacity> */}
             <Footer />
-        </ScrollView>
+        </KeyboardAwareScrollView>
     );
 }
 
@@ -330,7 +314,6 @@ const InfoRow = ({ label, value }: { label: string; value?: string }) => (
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
         backgroundColor: "#f4f6f8",
     },
 

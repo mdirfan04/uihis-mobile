@@ -8,13 +8,11 @@ const steps = [
   'Review & Edit',
 ];
 
-function Stepper({
+export default function Stepper({
   currentStep,
-  steps,
   stepValid,
   onStepPress,
 }: {
-  steps: string[];
   currentStep: number;
   stepValid: boolean[];
   onStepPress: (index: number) => void;
@@ -23,13 +21,15 @@ function Stepper({
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View style={{ flexDirection: "row", marginBottom: 12 }}>
+      <View style={[{ flexDirection: "row", marginBottom: 12 }, styles.container]}>
         {steps.map((label, index) => {
 
           return (
             <Pressable
               key={index}
-              onPress={() => onStepPress(index)}
+              onPress={() => {
+                onStepPress(index)
+              }}
               style={{ alignItems: "center", marginRight: 18, opacity: 1 }}
             >
               <View
@@ -50,7 +50,7 @@ function Stepper({
   );
 }
 
-export default function SchemeStepper({ currentStep }: { currentStep: number }) {
+function SchemeStepper({ currentStep }: { currentStep: number }) {
   return (
     <View style={styles.container}>
       {steps.map((label, index) => {
@@ -91,6 +91,7 @@ export default function SchemeStepper({ currentStep }: { currentStep: number }) 
 
 const styles = StyleSheet.create({
   container: {
+    marginTop: 10,
     flexDirection: 'row',
     paddingVertical: 12,
     paddingHorizontal: 6,
@@ -125,9 +126,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#388e3c',
   },
   circleText: {
-    color: '#fff',
-    fontWeight: '700',
+    color: "#fff",
     fontSize: 12,
+    fontWeight: "bold",
   },
   label: {
     fontSize: 10,

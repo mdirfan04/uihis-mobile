@@ -101,11 +101,8 @@ const PersonalInfo = memo(forwardRef(function PersonalInfo({
             k => form[k]?.toString().trim().length > 0
         );
 
-        // ONLY update parent if the boolean actually changed
         if (valid !== lastValidRef.current) {
             lastValidRef.current = valid;
-            // Use requestAnimationFrame to move the parent update 
-            // out of the current render cycle.
             requestAnimationFrame(() => {
                 onValidityChange(valid);
             });

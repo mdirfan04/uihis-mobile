@@ -7,12 +7,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { navigate } from "expo-router/build/global-state/routing";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const KON = "08";
 const YEAR = "25";
-
-
 
 export default function UpdateMobileNumberScreen() {
     const [loading, setLoading] = useState(false);
@@ -37,7 +35,7 @@ export default function UpdateMobileNumberScreen() {
     const canSubmit = isCaptchaValid && isMobileValid && !loading;
 
     const generateCaptcha = () => {
-        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         let result = "";
         for (let i = 0; i < 6; i++) {
             result += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -56,8 +54,6 @@ export default function UpdateMobileNumberScreen() {
             loadBeneficiaryDetails();
         }
     }, [existingMobile]);
-
-
 
     const loadBeneficiaryDetails = async () => {
 
@@ -125,8 +121,14 @@ export default function UpdateMobileNumberScreen() {
 
     return (
         <SafeAreaView style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={{ padding: 16 }}>
-                <Header/>
+            <KeyboardAwareScrollView
+                enableOnAndroid
+                keyboardShouldPersistTaps="handled"
+                extraScrollHeight={80}
+                contentContainerStyle={[{ flexGrow: 1, padding: 16 }]}
+                showsVerticalScrollIndicator={false}
+            >
+                <Header />
                 <Text style={{ fontSize: 20, fontWeight: "700", marginBottom: 20 }}>
                     Update Mobile Number
                 </Text>
@@ -198,7 +200,7 @@ export default function UpdateMobileNumberScreen() {
                     </TouchableOpacity>
                 </View>
                 <Footer />
-            </ScrollView>
+            </KeyboardAwareScrollView>
         </SafeAreaView>
     );
 }

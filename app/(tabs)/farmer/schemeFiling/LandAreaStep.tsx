@@ -2,6 +2,7 @@ import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import PickerBox from '@/components/PickerBox';
 import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
@@ -13,9 +14,15 @@ import {
   Alert
 } from 'react-native';
 import useSchemeForm from '../../../../components/context/SchemeFormContext';
-import SchemeStepper from './../../../../components/SchemeStepper';
+import Stepper from './../../../../components/SchemeStepper';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
-
+const steps = [
+  'Component Details',
+  'Land Area & Other Details',
+  'Land Location',
+  'Review & Edit',
+];
 export default function LandAreaStep() {
   console.log("land area stp rndrd")
   const [sources, setSources] = useState<[string, string][]>([]);
@@ -25,13 +32,14 @@ export default function LandAreaStep() {
 
   const { form, updateForm } = useSchemeForm();
   const [draft, setDraft] = useState(() => ({ ...form }));
-
+  const [currentStep, setCurrentStep] = useState(0);
+  const [stepValid, setStepValid] = useState<boolean[]>(
+    Array(steps.length).fill(false)
+  );
 
   const update = (key: string, value: string) => {
     setDraft((prev: any) => ({ ...prev, [key]: value }));
   };
-
-
 
   useEffect(() => {
     let active = true;
@@ -79,135 +87,172 @@ export default function LandAreaStep() {
     };
   }, []);
 
-
   return (
-    <ScrollView style={styles.container}>
-      <Header />
-      {/* Stepper */}
-      <SchemeStepper currentStep={1} />
 
-      <Text style={styles.title}>Land Area and Other Details</Text>
-
-      <View style={styles.card}>
-        <Label text="Unit" />
-        <TextInput style={styles.input} onChangeText={v => update('unit', v)} />
-
-        <Label text="Total Land Area / Nos." />
-        <TextInput
-          style={styles.input}
-          keyboardType="numeric"
-          onChangeText={v => update('totalArea', v)}
-        />
-
-        <Label text="Land Survey No" />
-        <TextInput
-          style={styles.input}
-          onChangeText={v => update('surveyNo', v)}
-        />
-
-        <Label text="Land Eligibility" />
-        <TextInput
-          style={styles.input}
-          onChangeText={v => update('eligibility', v)}
-        />
-
-        <Label text="Land / Items Applied In" />
-        <TextInput
-          style={styles.input}
-          keyboardType="numeric"
-          onChangeText={v => update('appliedArea', v)}
-        />
-
-
-
-        <Label text="Source of Irrigation" />
-        <PickerBox value={draft.irrigationSource} onChange={(v) => update('irrigationSource', v)}
-          items={[
-            ["", "-- Select Component Type --"],
-            ...sources
-          ]}
-        />
-
-
-
-        <Label text="Soil Type" />
-        <PickerBox value={draft.soilType} onChange={(v) => update('soilType', v)}
-          items={[
-            ["", "-- Select Soil Type --"],
-            ...soilTypes
-          ]}
-        />
-
-
-
-        <Label text="Land Type" />
-        <PickerBox value={draft.landType} onChange={(v) => update('landType', v)}
-          items={[
-            ["", "-- Select Land Type --"],
-            ...landTypes
-          ]}
-        />
-
-
-
-        <Label text="Water Pumps" />
-        <PickerBox value={draft.waterPump} onChange={(v) => update('waterPump', v)}
-          items={[
-            ["", "-- Select Water Pump --"],
-            ...waterPumps
-          ]}
-        />
-
-        <RadioGroup
-          label="Having Vermi Compost Unit"
-          value={draft.vermiCompost}
-          onChange={(v: string) => update('vermiCompost', v)}
-        />
-
-        <RadioGroup
-          label="Drip / Sprinkler Irrigation Available"
-          value={draft.dripIrrigation}
-          onChange={(v: string) => update('dripIrrigation', v)}
-        />
-
-        <RadioGroup
-          label="Applied for M.I.P of Drip Irrigation"
-          value={draft.mipApplied}
-          onChange={(v: string) => update('mipApplied', v)}
-        />
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.btnRow}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.btnText}>Back</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.nextBtn}
-          onPress={() => {
-            if (!draft.totalArea || !draft.appliedArea) {
-              Alert.alert("Required", "Please enter land area details");
-              return;
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={80}
+        contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Header />
+        <Stepper
+          currentStep={currentStep}
+          stepValid={stepValid}
+          onStepPress={(i) => {
+            setCurrentStep(i);
+            if (i == 0) {
+              setStepValid(s => {
+                const c = [...s];
+                c[0] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/compDtls')
             }
-
-            if (Number(draft.appliedArea) > Number(draft.totalArea)) {
-              Alert.alert("Invalid", "Applied area cannot exceed total area");
-              return;
+            else if (i == 2) {
+              setStepValid(s => {
+                const c = [...s];
+                c[2] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/LandLocationStep')
             }
-             updateForm(draft);
-            router.push("/(tabs)/farmer/schemeFiling/LandLocationStep");
+            else {
+              setStepValid(s => {
+                const c = [...s];
+                c[3] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/ReviewStep')
+            }
           }}
+        />
 
-        >
-          <Text style={styles.btnText}>Next</Text>
-        </TouchableOpacity>
-      </View>
-      <Footer />
-    </ScrollView>
+        <Text style={styles.title}>Land Area and Other Details</Text>
+
+        <View style={styles.card}>
+          <Label text="Unit" />
+          <TextInput style={styles.input} onChangeText={v => update('unit', v)} />
+
+          <Label text="Total Land Area / Nos." />
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            onChangeText={v => update('totalArea', v)}
+          />
+
+          <Label text="Land Survey No" />
+          <TextInput
+            style={styles.input}
+            onChangeText={v => update('surveyNo', v)}
+          />
+
+          <Label text="Land Eligibility" />
+          <TextInput
+            style={styles.input}
+            onChangeText={v => update('eligibility', v)}
+          />
+
+          <Label text="Land / Items Applied In" />
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            onChangeText={v => update('appliedArea', v)}
+          />
+
+
+
+          <Label text="Source of Irrigation" />
+          <PickerBox value={draft.irrigationSource} onChange={(v) => update('irrigationSource', v)}
+            items={[
+              ["", "-- Select Component Type --"],
+              ...sources
+            ]}
+          />
+
+
+
+          <Label text="Soil Type" />
+          <PickerBox value={draft.soilType} onChange={(v) => update('soilType', v)}
+            items={[
+              ["", "-- Select Soil Type --"],
+              ...soilTypes
+            ]}
+          />
+
+
+
+          <Label text="Land Type" />
+          <PickerBox value={draft.landType} onChange={(v) => update('landType', v)}
+            items={[
+              ["", "-- Select Land Type --"],
+              ...landTypes
+            ]}
+          />
+
+
+
+          <Label text="Water Pumps" />
+          <PickerBox value={draft.waterPump} onChange={(v) => update('waterPump', v)}
+            items={[
+              ["", "-- Select Water Pump --"],
+              ...waterPumps
+            ]}
+          />
+
+          <RadioGroup
+            label="Having Vermi Compost Unit"
+            value={draft.vermiCompost}
+            onChange={(v: string) => update('vermiCompost', v)}
+          />
+
+          <RadioGroup
+            label="Drip / Sprinkler Irrigation Available"
+            value={draft.dripIrrigation}
+            onChange={(v: string) => update('dripIrrigation', v)}
+          />
+
+          <RadioGroup
+            label="Applied for M.I.P of Drip Irrigation"
+            value={draft.mipApplied}
+            onChange={(v: string) => update('mipApplied', v)}
+          />
+        </View>
+
+        {/* Buttons */}
+        <View style={styles.btnRow}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.btnText}>Back</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.nextBtn}
+            onPress={() => {
+              if (!draft.totalArea || !draft.appliedArea) {
+                Alert.alert("Required", "Please enter land area details");
+                return;
+              }
+
+              if (Number(draft.appliedArea) > Number(draft.totalArea)) {
+                Alert.alert("Invalid", "Applied area cannot exceed total area");
+                return;
+              }
+              updateForm(draft);
+              router.push("/(tabs)/farmer/schemeFiling/LandLocationStep");
+            }}
+
+          >
+            <Text style={styles.btnText}>Next</Text>
+          </TouchableOpacity>
+        </View>
+        <Footer />
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -237,7 +282,7 @@ const Radio = ({ label, checked, onPress }: any) => (
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6f8' },
+  container: { backgroundColor: '#f4f6f8' },
   title: { fontSize: 18, fontWeight: '700', margin: 12 },
   card: {
     backgroundColor: '#fff',
@@ -275,21 +320,22 @@ const styles = StyleSheet.create({
   },
   btnRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     margin: 12,
+    marginBottom: 20
   },
   backBtn: {
     backgroundColor: '#9e9e9e',
     padding: 14,
     borderRadius: 8,
-    width: '45%',
+    width: '40%',
     alignItems: 'center',
   },
   nextBtn: {
     backgroundColor: '#2e7d32',
     padding: 14,
     borderRadius: 8,
-    width: '45%',
+    width: '40%',
     alignItems: 'center',
   },
   btnText: { color: '#fff', fontWeight: '700' },

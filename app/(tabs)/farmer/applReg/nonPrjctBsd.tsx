@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import useFarmer from "../../../../components/context/FarmerContext";
 import { buildRegistrationPayload } from "../../../../components/serviceFolder/registration.service";
 import { useMemo } from "react";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const steps = [
   "Personal Info",
@@ -109,7 +110,7 @@ export default function NonProjectBased() {
       console.error("POST FAILED:", error);
       Alert.alert("Network Error", "Please check your internet connection.");
     }
-    finally{
+    finally {
       setLoading(false)
     }
   }
@@ -126,7 +127,12 @@ export default function NonProjectBased() {
 
   const goBack = () => setCurrentStep(s => Math.max(s - 1, 0));
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <KeyboardAwareScrollView
+      enableOnAndroid
+      keyboardShouldPersistTaps="handled"
+      extraScrollHeight={80}
+      contentContainerStyle={styles.safeArea}
+    >
       <Header />
 
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -140,7 +146,8 @@ export default function NonProjectBased() {
           currentStep={currentStep}
           stepValid={stepValid}
           onStepPress={(i) => {
-            if (i <= currentStep || stepValid[i - 1]) setCurrentStep(i);
+            // if (i <= currentStep || stepValid[i - 1]) 
+            setCurrentStep(i);
           }}
         />
 
@@ -282,7 +289,7 @@ export default function NonProjectBased() {
       </ScrollView>
 
       <Footer />
-    </SafeAreaView>
+    </KeyboardAwareScrollView>
   );
 }
 

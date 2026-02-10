@@ -21,7 +21,6 @@ export default function FarmerServices() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Login Card */}
         <View style={styles.loginCard}>
@@ -69,18 +68,13 @@ export default function FarmerServices() {
           </Pressable>
         ))}
       </ScrollView>
-    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  /* Safe Area */
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#9cc39c",
-  },
   /* Screen Container */
   container: {
+    backgroundColor: "#9cc39c",
     padding: 16,
     paddingBottom: 30,
   },
@@ -99,7 +93,7 @@ const styles = StyleSheet.create({
   },
 
   image: {
-    width: 350,
+    width: "auto",
     height: 280,
     resizeMode: "cover",
   },

@@ -1,6 +1,6 @@
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
-import SchemeStepper from '@/components/SchemeStepper';
+import Stepper from '@/components/SchemeStepper';
 import { Picker } from '@react-native-picker/picker';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -13,6 +13,15 @@ import {
   View,
 } from 'react-native';
 import useSchemeForm from '../../../../components/context/SchemeFormContext';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+
+const steps = [
+  'Component Details',
+  'Land Area & Other Details',
+  'Land Location',
+  'Review & Edit',
+];
 
 export default function ComponentDetailsStep() {
   console.log("component details stp rndrd")
@@ -27,9 +36,12 @@ export default function ComponentDetailsStep() {
   const [loadingComponents, setLoadingComponents] = useState(false);
   const [loadingSubComponents, setLoadingSubComponents] = useState(false);
   const [loadingCrops, setLoadingCrops] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [stepValid, setStepValid] = useState<boolean[]>(
+    Array(steps.length).fill(false)
+  );
 
   const { form, updateForm } = useSchemeForm();
-
   const [draft, setDraft] = useState(() => ({ ...form }));
 
   useEffect(() => {
@@ -194,79 +206,119 @@ export default function ComponentDetailsStep() {
 
 
   return (
-    <ScrollView style={styles.container}>
-      <Header />
-      <SchemeStepper currentStep={0} />
-      <Text style={styles.title}>Component Details</Text>
-
-      <View style={styles.card}>
-        <Label text="Department" />
-        <Picker selectedValue={draft.department} onValueChange={(v) => setDraft((prev: any) => ({ ...prev, "department": v }))
-        }>
-          <Picker.Item label="-- Select Department --" value="" />
-          <Picker.Item label="Horticulture" value="01" />
-        </Picker>
-
-        <Label text="Scheme" />
-        <PickerBox value={draft.scheme} onChange={(v) => setDraft((prev: any) => ({ ...prev, "scheme": v }))}
-          items={[
-            ["", "--Select Scheme--"],
-            ...schemes
-          ]}
-        />
-
-        <Label text="Component Type" />
-        <PickerBox value={draft.componentType} onChange={(v) => setDraft((prev: any) => ({ ...prev, "componentType": v }))}
-          disabled={!draft.scheme}
-          items={[
-            ["", loadingCompTypes ? "Loading component types..." : "-- Select Component Type --"],
-            ...componentTypes
-          ]}
-        />
-
-        <Label text="Component" />
-        <PickerBox value={draft.component} onChange={(v) => setDraft((prev: any) => ({ ...prev, "component": v }))}
-          disabled={!draft.componentType}
-          items={[
-            ["", loadingComponents ? "Loading components..." : "-- Select Component --"],
-            ...components
-          ]}
-        />
-
-        <Label text="Sub-Component" />
-        <PickerBox value={draft.subComponent} onChange={(v) => setDraft((prev: any) => ({ ...prev, "subComponent": v }))}
-          disabled={!draft.component}
-          items={[
-            ["", loadingSubComponents ? "Loading sub-components..." : "-- Select Sub-Component --"],
-            ...subComponents
-          ]}
-        />
-
-        <Label text="Crop / Item" />
-        <PickerBox value={draft.cropItem} onChange={(v) => setDraft((prev: any) => ({ ...prev, "cropItem": v }))}
-          disabled={!draft.subComponent}
-          items={[
-            ["", loadingCrops ? "Loading crops..." : "-- Select Crop --"],
-            ...crops
-          ]}
-        />
-      </View>
-
-      <TouchableOpacity
-        style={styles.nextBtn}
-        onPress={() => {
-          if (!draft.scheme || !draft.componentType || !draft.component) {
-            Alert.alert("Required", "Please complete component details");
-            return;
-          }
-          updateForm(draft);
-          router.push("/(tabs)/farmer/schemeFiling/LandAreaStep")
-        }}
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={80}
+        contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.nextText}>Next</Text>
-      </TouchableOpacity>
-      <Footer />
-    </ScrollView>
+        {/* <ScrollView style={styles.container}> */}
+          <Header />
+          <Stepper
+            currentStep={currentStep}
+            stepValid={stepValid}
+            onStepPress={(i) => {
+              setCurrentStep(i);
+              if (i == 1) {
+                setStepValid(s => {
+                  const c = [...s];
+                  c[1] = true;
+                  return c;
+                });
+                router.replace('/(tabs)/farmer/schemeFiling/LandAreaStep')
+              }
+              else if (i == 2) {
+                setStepValid(s => {
+                  const c = [...s];
+                  c[2] = true;
+                  return c;
+                });
+                router.replace('/(tabs)/farmer/schemeFiling/LandLocationStep')
+              }
+              else {
+                setStepValid(s => {
+                  const c = [...s];
+                  c[3] = true;
+                  return c;
+                });
+                router.replace('/(tabs)/farmer/schemeFiling/ReviewStep')
+              }
+            }}
+          />
+          <Text style={styles.title}>Component Details</Text>
+
+          <View style={styles.card}>
+            <Label text="Department" />
+            <Picker selectedValue={draft.department} onValueChange={(v) => setDraft((prev: any) => ({ ...prev, "department": v }))
+            }>
+              <Picker.Item label="-- Select Department --" value="" />
+              <Picker.Item label="Horticulture" value="01" />
+            </Picker>
+
+            <Label text="Scheme" />
+            <PickerBox value={draft.scheme} onChange={(v) => setDraft((prev: any) => ({ ...prev, "scheme": v }))}
+              items={[
+                ["", "--Select Scheme--"],
+                ...schemes
+              ]}
+            />
+
+            <Label text="Component Type" />
+            <PickerBox value={draft.componentType} onChange={(v) => setDraft((prev: any) => ({ ...prev, "componentType": v }))}
+              disabled={!draft.scheme}
+              items={[
+                ["", loadingCompTypes ? "Loading component types..." : "-- Select Component Type --"],
+                ...componentTypes
+              ]}
+            />
+
+            <Label text="Component" />
+            <PickerBox value={draft.component} onChange={(v) => setDraft((prev: any) => ({ ...prev, "component": v }))}
+              disabled={!draft.componentType}
+              items={[
+                ["", loadingComponents ? "Loading components..." : "-- Select Component --"],
+                ...components
+              ]}
+            />
+
+            <Label text="Sub-Component" />
+            <PickerBox value={draft.subComponent} onChange={(v) => setDraft((prev: any) => ({ ...prev, "subComponent": v }))}
+              disabled={!draft.component}
+              items={[
+                ["", loadingSubComponents ? "Loading sub-components..." : "-- Select Sub-Component --"],
+                ...subComponents
+              ]}
+            />
+
+            <Label text="Crop / Item" />
+            <PickerBox value={draft.cropItem} onChange={(v) => setDraft((prev: any) => ({ ...prev, "cropItem": v }))}
+              disabled={!draft.subComponent}
+              items={[
+                ["", loadingCrops ? "Loading crops..." : "-- Select Crop --"],
+                ...crops
+              ]}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={styles.nextBtn}
+            onPress={() => {
+              if (!draft.scheme || !draft.componentType || !draft.component) {
+                Alert.alert("Required", "Please complete component details");
+                return;
+              }
+              updateForm(draft);
+              router.push("/(tabs)/farmer/schemeFiling/LandAreaStep")
+            }}
+          >
+            <Text style={styles.nextText}>Next</Text>
+          </TouchableOpacity>
+          <Footer />
+        {/* </ScrollView> */}
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -300,7 +352,6 @@ const Label = ({ text }: any) => (
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     backgroundColor: '#f4f6f8'
   },
   title: {
@@ -320,6 +371,8 @@ const styles = StyleSheet.create({
     marginTop: 10
   },
   nextBtn: {
+    marginTop: 24,
+    marginBottom: 32,
     backgroundColor: '#2e7d32',
     margin: 12,
     padding: 14,

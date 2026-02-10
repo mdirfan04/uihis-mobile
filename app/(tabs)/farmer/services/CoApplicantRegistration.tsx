@@ -17,6 +17,7 @@ import useFarmer from "@/components/context/FarmerContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const API = axios.create({
     baseURL: "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis",
@@ -294,7 +295,13 @@ export default function CoApplicantRegistration() {
 
     return (
         <SafeAreaView style={{ flex: 1 }}>
-            <ScrollView style={styles.container}>
+            <KeyboardAwareScrollView
+                enableOnAndroid
+                keyboardShouldPersistTaps="handled"
+                extraScrollHeight={80}
+                contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+                showsVerticalScrollIndicator={false}
+            >
                 <Header />
                 <Text style={styles.title}>Co-Applicant & Multiple Owner Registration</Text>
 
@@ -476,7 +483,7 @@ export default function CoApplicantRegistration() {
                     </Text>
                 </TouchableOpacity>
                 <Footer />
-            </ScrollView>
+            </KeyboardAwareScrollView>
         </SafeAreaView>
     );
 }
@@ -490,8 +497,14 @@ const Label = ({ text, optional }: { text: string; optional?: boolean }) => (
 
 /* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
-    container: { padding: 14 },
-    title: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
+    container: { 
+        padding: 14
+    },
+    title: { 
+        fontSize: 18, 
+        fontWeight: "bold", 
+        marginBottom: 12 
+    },
     input: {
         borderWidth: 1,
         borderColor: "#ccc",

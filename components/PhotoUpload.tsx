@@ -1,9 +1,17 @@
-import { View, Text, Image, Pressable, Alert } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
+import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
-import { useEffect, useState } from "react";
-import { StyleSheet } from "react-native";
-import React, { forwardRef, useImperativeHandle } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+
+type UploadPhoto = {
+    uri: string;
+    width: number;
+    height: number;
+    fileName: string;
+    mimeType: string;
+    size: number;
+};
 
 const MAX_SIZE = 500 * 1024; // 500 KB
 
@@ -14,23 +22,61 @@ const PhotoUpload = forwardRef(function PhotoUpload({
     onBack,
     onValidityChange
 }: {
-    value?: any;
+    value?: UploadPhoto | null;
     onChange: (data: any, isValid: boolean) => void;
     onNext: () => void;
     onBack: () => void;
     onValidityChange?: (valid: boolean) => void;
 }, ref) {
-    const [photo, setPhoto] = useState<any>(value || null);
+
+    const [photo, setPhoto] = useState<UploadPhoto | null>(value || null);
 
     useEffect(() => {
-        const isValid = !!photo;
-        requestAnimationFrame(() => {
-            onValidityChange?.(isValid);
-        });
+        onValidityChange?.(!!photo);
     }, [photo]);
-    /* ---------------- PICK IMAGE ---------------- */
+
+    /* ---------------- FILE SIZE HELPER ---------------- */
+    const getFileSize = async (uri: string) => {
+        const info = await FileSystem.getInfoAsync(uri);
+
+        if (!info.exists || info.isDirectory) {
+            throw new Error("File not found");
+        }
+
+        return info.size ?? 0;
+    };
+
+    /* ---------------- COMPRESS IMAGE UNTIL <500KB ---------------- */
+    const compressImageUnderLimit = async (uri: string) => {
+        let compress = 0.9;
+
+        let result = await ImageManipulator.manipulateAsync(
+            uri,
+            [],
+            { compress, format: ImageManipulator.SaveFormat.JPEG }
+        );
+
+        let fileSize = await getFileSize(result.uri);
+
+        while (fileSize > MAX_SIZE && compress > 0.1) {
+            compress -= 0.1;
+
+            result = await ImageManipulator.manipulateAsync(
+                uri,
+                [],
+                { compress, format: ImageManipulator.SaveFormat.JPEG }
+            );
+
+            fileSize = await getFileSize(result.uri);
+        }
+
+        return { result, size: fileSize };
+    };
+
+    /* ---------------- IMAGE PICKER ---------------- */
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (!permission.granted) {
             Alert.alert("Permission required", "Please allow gallery access.");
             return;
@@ -39,41 +85,51 @@ const PhotoUpload = forwardRef(function PhotoUpload({
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             allowsEditing: true,
-            quality: 0.7,
+            quality: 1,
         });
 
         if (result.canceled) return;
 
         const asset = result.assets[0];
 
-        if (
-            !asset.mimeType?.includes("jpeg") &&
-            !asset.mimeType?.includes("png")
-        ) {
+        // Validate extension
+        const ext = asset.uri.split(".").pop()?.toLowerCase();
+        if (!["jpg", "jpeg", "png"].includes(ext || "")) {
             Alert.alert("Invalid file", "Only JPG and PNG images are allowed.");
             return;
         }
 
-        const info = await FileSystem.getInfoAsync(asset.uri);
+        try {
+            const { result: compressed, size } =
+                await compressImageUnderLimit(asset.uri);
 
-        if (info.exists && info.size && info.size > MAX_SIZE) {
-            Alert.alert("File too large", "Image size should not exceed 500 KB.");
-            return;
+            setPhoto({
+                uri: compressed.uri,
+                width: compressed.width,
+                height: compressed.height,
+                fileName: `photo_${Date.now()}.jpg`,
+                mimeType: "image/jpeg",
+                size: size,
+            });
+
+        } catch {
+            Alert.alert("Error", "Image processing failed.");
         }
-
-        setPhoto(asset);
     };
+
+    /* ---------------- SEND FILE TO PARENT ---------------- */
     useImperativeHandle(ref, () => ({
         commit() {
-            if (photo) {
-                onChange({
-                    uri: photo.uri,
-                    width: photo.width,
-                    height: photo.height,
-                    mimeType: photo.mimeType,
-                    fileName: photo.fileName
-                }, true);
-            }
+            if (!photo) return;
+
+            const file = {
+                uri: photo.uri,
+                name: photo.fileName,
+                type: photo.mimeType,
+                size: photo.size,
+            };
+
+            onChange(file, true);
         },
     }));
 
@@ -81,7 +137,6 @@ const PhotoUpload = forwardRef(function PhotoUpload({
         <View style={styles.card}>
             <Text style={styles.stepTitle}>Upload Photo</Text>
 
-            {/* Preview */}
             <View style={styles.photoContainer}>
                 {photo ? (
                     <Image source={{ uri: photo.uri }} style={styles.photo} />
@@ -93,17 +148,14 @@ const PhotoUpload = forwardRef(function PhotoUpload({
                 )}
             </View>
 
-            {/* Upload controls */}
             <Pressable style={styles.uploadBtn} onPress={pickImage}>
                 <Text style={styles.uploadText}>Upload Photo</Text>
             </Pressable>
 
             <Text style={styles.note}>
-                Note: Only JPG and PNG Photo Files are allowed. File/Photo Size Should
-                Not Exceed 500KB
+                Only JPG/PNG allowed. Max size 500KB.
             </Text>
 
-            {/* Actions */}
             <View style={styles.actions}>
                 <Pressable style={styles.backBtn} onPress={onBack}>
                     <Text>Back</Text>
@@ -115,8 +167,9 @@ const PhotoUpload = forwardRef(function PhotoUpload({
             </View>
         </View>
     );
-})
-export default PhotoUpload
+});
+
+export default PhotoUpload;
 
 const styles = StyleSheet.create({
     card: {

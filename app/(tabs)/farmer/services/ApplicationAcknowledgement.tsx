@@ -13,6 +13,7 @@ import {
     View,
 } from "react-native";
 import useSchemeForm from "../../../../components/context/SchemeFormContext";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const generateCaptcha = (length = 5) => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -160,7 +161,7 @@ export default function ApplicationAcknowledgement() {
 
         const data = ackData[0];
 
-        await generateAcknowledgementPDF({ 
+        await generateAcknowledgementPDF({
             registrationId: form.registrationId,
             applicantName: data.applicant_name,
             relationName: data.swdh_name,
@@ -177,7 +178,13 @@ export default function ApplicationAcknowledgement() {
     };
 
     return (
-        <ScrollView style={styles.container}>
+        <KeyboardAwareScrollView
+            enableOnAndroid
+            keyboardShouldPersistTaps="handled"
+            extraScrollHeight={80}
+            contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+            showsVerticalScrollIndicator={false}
+        >
             <Header />
             {/* Title Bar */}
             <View style={styles.titleBar}>
@@ -313,7 +320,7 @@ export default function ApplicationAcknowledgement() {
                 <Text style={styles.btnText}>Exit</Text>
             </TouchableOpacity>
             <Footer />
-        </ScrollView>
+        </KeyboardAwareScrollView>
     );
 }
 
@@ -326,7 +333,6 @@ const InfoRow = ({ label, value }: { label: string; value?: string }) => (
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
         backgroundColor: "#f4f6f8",
     },
 

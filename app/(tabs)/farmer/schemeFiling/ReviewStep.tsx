@@ -1,7 +1,7 @@
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -11,113 +11,160 @@ import {
   View,
 } from 'react-native';
 import useSchemeForm from '../../../../components/context/SchemeFormContext';
-import SchemeStepper from './../../../../components/SchemeStepper';
+import Stepper from './../../../../components/SchemeStepper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
-
+const steps = [
+  'Component Details',
+  'Land Area & Other Details',
+  'Land Location',
+  'Review & Edit',
+];
 
 export default function ReviewStep({ navigation }: any) {
   const { form, submitSchemeFiling } = useSchemeForm();
   const [loading, setLoading] = React.useState(false);
   console.log("review stp rndrd", form)
+  const [currentStep, setCurrentStep] = useState(0);
+  const [stepValid, setStepValid] = useState<boolean[]>(
+    Array(steps.length).fill(false)
+  );
 
   return (
-    <ScrollView style={styles.container}>
-
-      <Header />
-      {/* Stepper */}
-      <SchemeStepper currentStep={3} />
-
-      <Text style={styles.title}>Review And Edit</Text>
-
-      {/* -------- Component Details -------- */}
-      <Card
-        title="Component Details"
-        onEdit={() => router.push("/(tabs)/farmer/schemeFiling/compDtls")}
+    <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={80}
+        contentContainerStyle={[styles.container, { flexGrow: 1 }]}
       >
-        <Row label="Application Number" value={form.applicationNo} />
-        <Row label="Department" value={form.department} />
-        <Row label="Scheme" value={form.scheme} />
-        <Row label="Component Type" value={form.componentType} />
-        <Row label="Component" value={form.component} />
-        <Row label="Sub Component" value={form.subComponent} />
-        <Row label="Agency" value={form.agency} />
-        <Row label="Crop Item" value={form.cropItem} />
-      </Card>
-
-      {/* -------- Land Area & Other Details -------- */}
-      <Card
-        title="Land Area and Other Details"
-        onEdit={() => router.push("/(tabs)/farmer/schemeFiling/LandAreaStep")}
-      >
-        <Row label="Unit Code" value={form.unit} />
-        <Row label="Source of Irrigation" value={form.irrigationSource} />
-        <Row label="Soil Type" value={form.soilType} />
-        <Row label="Water Pump" value={form.waterPump} />
-        <Row label="Land Type" value={form.landType} />
-        <Row label="Survey No" value={form.surveyNo} />
-        <Row label="Land Eligibility" value={form.eligibility} />
-        <Row label="Land Area" value={form.totalArea} />
-        <Row label="Land Area Applied" value={form.appliedArea} />
-      </Card>
-
-      {/* -------- Land Location -------- */}
-      <Card
-        title="Land Location"
-        onEdit={() => router.push("/(tabs)/farmer/schemeFiling/LandLocationStep")}
-      >
-        <Row label="State" value={form.address.state || ""} />
-        <Row label="District" value={form.address.district || ""} />
-        <Row label="Panchayat" value={form.address.panchayat || ""} />
-        <Row label="Village" value={form.address.village || ""} />
-        <Row label="Habitation" value={form.address.habitation || ""} />
-      </Card>
-
-      {/* -------- Footer Buttons -------- */}
-      <View style={styles.btnRow}>
-        <ActionButton
-          title="Back"
-          color="#9e9e9e"
-          onPress={() => router.back()}
-        />
-
-        <ActionButton
-          title="Add Scheme"
-          color="#2e7d32"
-          onPress={async () => {
-            if (
-              !form.scheme ||
-              !form.component ||
-              !form.totalArea ||
-              !form.appliedArea ||
-              !form.address?.district ||
-              !form.address?.village
-            ) {
-              Alert.alert("Incomplete", "Please complete all required details");
-              return;
+        <Header />
+        {/* Stepper */}
+        <Stepper
+          currentStep={currentStep}
+          stepValid={stepValid}
+          onStepPress={(i) => {
+            setCurrentStep(i);
+            if (i == 0) {
+              setStepValid(s => {
+                const c = [...s];
+                c[0] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/compDtls')
+            }
+            else if (i == 2) {
+              setStepValid(s => {
+                const c = [...s];
+                c[2] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/LandLocationStep')
+            }
+            else {
+              setStepValid(s => {
+                const c = [...s];
+                c[1] = true;
+                return c;
+              });
+              router.replace('/(tabs)/farmer/schemeFiling/LandAreaStep')
             }
 
-            try {
-              setLoading(true);
-              const message = await submitSchemeFiling();
-              Alert.alert("Success", message);
-              router.replace("/(tabs)/farmer/farmerHome")
-            } catch (err: any) {
-              Alert.alert("Error", err.message);
-            } finally {
-              setLoading(false);
-            }
           }}
         />
+        <Text style={styles.title}>Review And Edit</Text>
 
-        <ActionButton
-          title="Exit"
-          color="#d32f2f"
-          onPress={() => navigation.popToTop()}
-        />
-      </View>
+        {/* -------- Component Details -------- */}
+        <Card
+          title="Component Details"
+          onEdit={() => router.push("/(tabs)/farmer/schemeFiling/compDtls")}
+        >
+          <Row label="Application Number" value={form.applicationNo} />
+          <Row label="Department" value={form.department} />
+          <Row label="Scheme" value={form.scheme} />
+          <Row label="Component Type" value={form.componentType} />
+          <Row label="Component" value={form.component} />
+          <Row label="Sub Component" value={form.subComponent} />
+          <Row label="Agency" value={form.agency} />
+          <Row label="Crop Item" value={form.cropItem} />
+        </Card>
 
-      <Footer />
-    </ScrollView>
+        {/* -------- Land Area & Other Details -------- */}
+        <Card
+          title="Land Area and Other Details"
+          onEdit={() => router.push("/(tabs)/farmer/schemeFiling/LandAreaStep")}
+        >
+          <Row label="Unit Code" value={form.unit} />
+          <Row label="Source of Irrigation" value={form.irrigationSource} />
+          <Row label="Soil Type" value={form.soilType} />
+          <Row label="Water Pump" value={form.waterPump} />
+          <Row label="Land Type" value={form.landType} />
+          <Row label="Survey No" value={form.surveyNo} />
+          <Row label="Land Eligibility" value={form.eligibility} />
+          <Row label="Land Area" value={form.totalArea} />
+          <Row label="Land Area Applied" value={form.appliedArea} />
+        </Card>
+
+        {/* -------- Land Location -------- */}
+        <Card
+          title="Land Location"
+          onEdit={() => router.push("/(tabs)/farmer/schemeFiling/LandLocationStep")}
+        >
+          <Row label="State" value={form.address.state || ""} />
+          <Row label="District" value={form.address.district || ""} />
+          <Row label="Panchayat" value={form.address.panchayat || ""} />
+          <Row label="Village" value={form.address.village || ""} />
+          <Row label="Habitation" value={form.address.habitation || ""} />
+        </Card>
+
+        {/* -------- Footer Buttons -------- */}
+        <View style={styles.btnRow}>
+          <ActionButton
+            title="Back"
+            color="#9e9e9e"
+            onPress={() => router.back()}
+          />
+
+          <ActionButton
+            title="Add Scheme"
+            color="#2e7d32"
+            onPress={async () => {
+              if (
+                !form.scheme ||
+                !form.component ||
+                !form.totalArea ||
+                !form.appliedArea ||
+                !form.address?.district ||
+                !form.address?.village
+              ) {
+                Alert.alert("Incomplete", "Please complete all required details");
+                return;
+              }
+
+              try {
+                setLoading(true);
+                const message = await submitSchemeFiling();
+                Alert.alert("Success", message);
+                router.replace("/(tabs)/farmer/farmerHome")
+              } catch (err: any) {
+                Alert.alert("Error", err.message);
+              } finally {
+                setLoading(false);
+              }
+            }}
+          />
+
+          <ActionButton
+            title="Exit"
+            color="#d32f2f"
+            onPress={() => navigation.popToTop()}
+          />
+        </View>
+
+        <Footer />
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -154,7 +201,7 @@ const ActionButton = ({ title, color, onPress }: any) => (
 /* ---------------- Styles ---------------- */
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6f8' },
+  container: {  backgroundColor: '#f4f6f8' },
   title: { fontSize: 18, fontWeight: '700', margin: 12 },
 
   card: {
@@ -190,13 +237,13 @@ const styles = StyleSheet.create({
 
   btnRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     margin: 12,
+    marginBottom: 20
   },
   actionBtn: {
-    flex: 1,
     marginHorizontal: 4,
-    padding: 14,
+    padding: 16,
     borderRadius: 8,
     alignItems: 'center',
   },
