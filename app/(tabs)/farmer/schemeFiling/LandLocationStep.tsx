@@ -227,6 +227,7 @@ export default function LandLocationStep() {
   /* ------------------ UI ------------------ */
   return (
     <SafeAreaView style={{ flex: 1 }}>
+      <Header />
       <KeyboardAwareScrollView
         enableOnAndroid
         keyboardShouldPersistTaps="handled"
@@ -234,7 +235,7 @@ export default function LandLocationStep() {
         contentContainerStyle={[styles.container, { flexGrow: 1 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Header />
+        
         <Stepper
           currentStep={currentStep}
           stepValid={stepValid}
@@ -323,8 +324,9 @@ export default function LandLocationStep() {
             <Text style={styles.btnText}>Next</Text>
           </TouchableOpacity>
         </View>
-        <Footer />
+        
       </KeyboardAwareScrollView>
+      <Footer />
     </SafeAreaView>
   );
 }
@@ -365,7 +367,7 @@ const PickerBox = ({
 
 /* ------------------ STYLES ------------------ */
 const styles = StyleSheet.create({
-  container: { padding: 16, backgroundColor: "#fff" },
+  container: {padding: 10, backgroundColor: "#fff" },
   title: { fontSize: 16, fontWeight: "bold", marginBottom: 10 },
   label: { marginTop: 12, fontWeight: "500" },
   required: { color: "#d32f2f" },

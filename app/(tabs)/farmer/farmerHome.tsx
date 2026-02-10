@@ -253,7 +253,7 @@ export default function FarmerHome() {
               <Text style={styles.menuText}>Application Status</Text>
             </Pressable>
             <Pressable
-              style={styles.menuCard}
+              style={[styles.menuCard, {marginBottom: 30}]}
             // onPress={() => {
             //   navigate('/farmer/schemeFiling/SchemeFilingHome')
             // }}

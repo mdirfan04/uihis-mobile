@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
   image: {
     alignItems: "center",
     justifyContent: "center",
-    width: 400,
+    width: "100%",
     height: 110,
   },
   menuBar: {

@@ -21,7 +21,7 @@ export default function Stepper({
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View style={[{ flexDirection: "row", marginBottom: 12 }, styles.container]}>
+      <View style={[{ flexDirection: "row", margin: 12 }]}>
         {steps.map((label, index) => {
 
           return (
@@ -50,54 +50,47 @@ export default function Stepper({
   );
 }
 
-function SchemeStepper({ currentStep }: { currentStep: number }) {
-  return (
-    <View style={styles.container}>
-      {steps.map((label, index) => {
-        const active = index === currentStep;
-        const completed = index < currentStep;
+// function SchemeStepper({ currentStep }: { currentStep: number }) {
+//   return (
+//     <View style={styles.container}>
+//       {steps.map((label, index) => {
+//         const active = index === currentStep;
+//         const completed = index < currentStep;
 
-        return (
-          <View key={index} style={styles.stepWrapper}>
-            <View
-              style={[
-                styles.circle,
-                active && styles.activeCircle,
-                completed && styles.completedCircle,
-              ]}
-            >
-              <Text style={styles.circleText}>{index + 1}</Text>
-            </View>
+//         return (
+//           <View key={index} style={styles.stepWrapper}>
+//             <View
+//               style={[
+//                 styles.circle,
+//                 active && styles.activeCircle,
+//                 completed && styles.completedCircle,
+//               ]}
+//             >
+//               <Text style={styles.circleText}>{index + 1}</Text>
+//             </View>
 
-            <Text
-              style={[
-                styles.label,
-                active && styles.activeLabel,
-                completed && styles.completedLabel,
-              ]}
-            >
-              {label}
-            </Text>
+//             <Text
+//               style={[
+//                 styles.label,
+//                 active && styles.activeLabel,
+//                 completed && styles.completedLabel,
+//               ]}
+//             >
+//               {label}
+//             </Text>
 
-            {index !== steps.length - 1 && (
-              <View style={styles.line} />
-            )}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
+//             {index !== steps.length - 1 && (
+//               <View style={styles.line} />
+//             )}
+//           </View>
+//         );
+//       })}
+//     </View>
+//   );
+// }
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 10,
-    flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    backgroundColor: '#e8f5e9',
-    justifyContent: 'space-between',
-  },
+ 
   doneCircle: {
     backgroundColor: "#388e3c",
   },
@@ -105,22 +98,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
-  stepLabel: {
-    fontSize: 12,
-    marginTop: 4,
-    color: "#666",
-  },
   circle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#bdbdbd',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#cfd8dc",
+    justifyContent: "center",
+    alignItems: "center",
   },
   activeCircle: {
-    backgroundColor: '#2e7d32',
+    backgroundColor: "#2f6f4e",
   },
   completedCircle: {
     backgroundColor: '#388e3c',
@@ -129,6 +116,12 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 12,
     fontWeight: "bold",
+  },
+
+  stepLabel: {
+    fontSize: 12,
+    marginTop: 4,
+    color: "#666",
   },
   label: {
     fontSize: 10,

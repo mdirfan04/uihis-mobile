@@ -33,13 +33,14 @@ export default function ReviewStep({ navigation }: any) {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
+      <Header />
       <KeyboardAwareScrollView
         enableOnAndroid
         keyboardShouldPersistTaps="handled"
         extraScrollHeight={80}
         contentContainerStyle={[styles.container, { flexGrow: 1 }]}
       >
-        <Header />
+        
         {/* Stepper */}
         <Stepper
           currentStep={currentStep}
@@ -70,7 +71,6 @@ export default function ReviewStep({ navigation }: any) {
               });
               router.replace('/(tabs)/farmer/schemeFiling/LandAreaStep')
             }
-
           }}
         />
         <Text style={styles.title}>Review And Edit</Text>
@@ -162,8 +162,8 @@ export default function ReviewStep({ navigation }: any) {
           />
         </View>
 
-        <Footer />
       </KeyboardAwareScrollView>
+      <Footer />
     </SafeAreaView>
   );
 }
@@ -201,8 +201,14 @@ const ActionButton = ({ title, color, onPress }: any) => (
 /* ---------------- Styles ---------------- */
 
 const styles = StyleSheet.create({
-  container: {  backgroundColor: '#f4f6f8' },
-  title: { fontSize: 18, fontWeight: '700', margin: 12 },
+  container: {  
+    backgroundColor: '#f4f6f8' 
+  },
+  title: { 
+    fontSize: 18, 
+    fontWeight: '700', 
+    margin: 12 
+  },
 
   card: {
     backgroundColor: '#fff',

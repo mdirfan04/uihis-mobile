@@ -227,7 +227,7 @@ export default function ComponentDetailsStep() {
                   c[1] = true;
                   return c;
                 });
-                router.replace('/(tabs)/farmer/schemeFiling/LandAreaStep')
+                router.push('/(tabs)/farmer/schemeFiling/LandAreaStep')
               }
               else if (i == 2) {
                 setStepValid(s => {
@@ -235,7 +235,7 @@ export default function ComponentDetailsStep() {
                   c[2] = true;
                   return c;
                 });
-                router.replace('/(tabs)/farmer/schemeFiling/LandLocationStep')
+                router.push('/(tabs)/farmer/schemeFiling/LandLocationStep')
               }
               else {
                 setStepValid(s => {
@@ -243,7 +243,7 @@ export default function ComponentDetailsStep() {
                   c[3] = true;
                   return c;
                 });
-                router.replace('/(tabs)/farmer/schemeFiling/ReviewStep')
+                router.push('/(tabs)/farmer/schemeFiling/ReviewStep')
               }
             }}
           />

@@ -3,6 +3,7 @@ import ScreenLayout from "@/components/ScreenLayout";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+    Alert,
     Image,
     Pressable,
     StyleSheet,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import useFarmer from "../../../components/context/FarmerContext";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { api } from "@/components/serviceFolder/api";
 
 const generateCaptcha = () => {
     const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -30,15 +32,31 @@ function FarmerLogin() {
     const [otp, setOtp] = useState("");
     const [otpSent, setOtpSent] = useState(false);
     const [sentotp, setSentOtp] = useState("");
+    const [otpTimer, setOtpTimer] = useState(0);
+    const [isResending, setIsResending] = useState(false);
 
     const [captcha, setCaptcha] = useState("");
     const [captchaInput, setCaptchaInput] = useState("");
     const [error, setError] = useState("");
-    const { farmer, updateFarmer } = useFarmer()
+    const { updateFarmer } = useFarmer()
 
     useEffect(() => {
         setCaptcha(generateCaptcha());
     }, []);
+
+    useEffect(() => {
+        if (otpTimer === 0) {
+            setIsResending(false);
+            return;
+        }
+
+        const interval = setInterval(() => {
+            setOtpTimer((prev) => prev - 1);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [otpTimer]);
+
 
     const sendOtp = async () => {
         if (mobile.length !== 10) {
@@ -46,61 +64,86 @@ function FarmerLogin() {
             return;
         }
 
+        setOtp("");
+        setSentOtp("");
+        setOtpSent(false);
+
+
         try {
-            const res = await fetch(
-                `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getotp?userid=${mobile}`,
-                {
-                    method: "GET",
-                }
-            );
+            const res = await api.get(`/getotp?userid=${mobile}`);
+            const otpFromApi = String(res.data).trim();
 
-            const text = await res.text();
-
-            if (!res.ok) {
-                setError("Server error");
-                return;
-            }
-
-            if (text && text.length == 6) {
-                setSentOtp(text)
+            if (otpFromApi.length === 6) {
+                setSentOtp(otpFromApi);
                 setOtpSent(true);
-                setOtp(text)
+                setOtpTimer(30);
+                setOtp(otpFromApi)  // ⏱ start 30s timer
+                setIsResending(true);
                 setError("");
-                alert("OTP sent successfully");
+                Alert.alert("OTP sent successfully");
             } else {
-                setError(text || "Failed to send OTP");
+                setError(otpFromApi || "Failed to send OTP");
             }
-        } catch (err) {
+        } catch {
             setError("Network error");
         }
     };
+
+
+    // const sendOtp = async () => {
+    //     if (mobile.length !== 10) {
+    //         setError("Enter valid mobile number");
+    //         return;
+    //     }
+
+    //     try {
+    //         const res = await api.get(`/getotp?userid=${mobile}`);
+    //         const otpFromApi = String(res.data).trim();
+
+    //         if (otpFromApi.length === 6) {
+    //             setSentOtp(otpFromApi)
+    //             setOtpSent(true);
+    //             setOtp(otpFromApi)
+    //             setError("");
+    //             Alert.alert("OTP sent successfully");
+    //         } else {
+    //             setError(otpFromApi || "Failed to send OTP");
+    //         }
+    //     } catch (err) {
+    //         setError("Network error");
+    //     }
+    // };
+
 
     const verifyOtp = async () => {
         if (otp.length !== 6) {
             setError("Enter valid OTP");
             return;
         }
-        if (otp !== sentotp) {
+
+        const normalizedOtp = otp.trim();
+        const normalizedSentOtp = String(sentotp).trim();
+
+        if (normalizedOtp !== normalizedSentOtp) {
             setError("Invalid OTP");
+            return;
         }
-        else {
-            // console.log(mobile)
-            const res = await fetch(
-                `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getbeneficiarydetailsmob?kon=08&mobileno=${mobile}&year=25`,
-                { method: "GET" }
+
+        try {
+            const res = await api.get(
+                `/getbeneficiarydetailsmob?kon=08&mobileno=${mobile}&year=25`
             );
-            const result = await res.json();
+
+            const result = res.data;
+
             if (!Array.isArray(result) || result.length === 0) {
                 setError("No beneficiary data found");
                 updateFarmer({
                     applicant_name: "Not Registered",
                     appl_reg_no: "Not Registered",
-                    mobile_no: mobile
-                })
+                    mobile_no: mobile,
+                });
             } else {
-
-                // console.log(res)
-                // const parsed = JSON.parse(result);
                 updateFarmer({
                     applicant_name: result[0].applicant_name,
                     swdh_name: result[0].swdh_name,
@@ -108,10 +151,10 @@ function FarmerLogin() {
                     mobile_no: mobile,
                 });
             }
-            // console.log(farmer)
-            setTimeout(() => {
-                router.replace("/farmer/farmerHome");
-            }, 0);
+
+            router.replace("/farmer/farmerHome");
+        } catch {
+            setError("Failed to fetch beneficiary details");
         }
     };
 
@@ -123,8 +166,6 @@ function FarmerLogin() {
                 extraScrollHeight={80}
                 contentContainerStyle={styles.container}
             >
-
-                {/* <ScrollView contentContainerStyle={[styles.container]} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}> */}
                 {/* Welcome */}
                 <Text style={styles.welcome}>WELCOME TO HARYANA</Text>
 
@@ -148,7 +189,6 @@ function FarmerLogin() {
                     style={styles.input}
                 />
 
-
                 {/* Mobile No */}
                 <TextInput
                     placeholder="Enter Registered Mobile No"
@@ -159,8 +199,6 @@ function FarmerLogin() {
                     style={styles.input}
                 />
 
-
-
                 {/* Warning */}
                 <Text style={styles.warning}>
                     Change Mobile No, If shown no is not Valid. Before clicking GET OTP..
@@ -170,16 +208,17 @@ function FarmerLogin() {
                 <Pressable
                     style={[
                         styles.primaryBtn,
-                        otpSent && { backgroundColor: "#9e9e9e" },
+                        (otpSent && isResending) && { backgroundColor: "#9e9e9e" },
                     ]}
-                    disabled={otpSent}
+                    disabled={otpSent && isResending}
                     onPress={sendOtp}
                 >
                     <Text style={styles.btnText}>
-                        {otpSent ? "OTP Sent" : "Get OTP"}
+                        {otpSent && isResending
+                            ? `Resend OTP in ${otpTimer}s`
+                            : "Get OTP"}
                     </Text>
                 </Pressable>
-
 
 
                 {/* OTP Input */}
@@ -190,7 +229,6 @@ function FarmerLogin() {
                     onChangeText={setOtp}
                     style={styles.input}
                 />
-
 
                 {/* OTP Info */}
                 <Text style={styles.otpInfo}>
@@ -227,10 +265,14 @@ function FarmerLogin() {
                     style={styles.primaryBtn}
                     onPress={() => {
                         // CAPTCHA check
-                        if (captchaInput.toUpperCase() !== captcha) {
+                        if (
+                            captchaInput.trim().toUpperCase() !==
+                            captcha.trim().toUpperCase()
+                        ) {
                             setError("Invalid CAPTCHA");
                             return;
                         }
+
                         verifyOtp()
                     }}
                 >
