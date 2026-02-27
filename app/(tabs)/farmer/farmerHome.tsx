@@ -1,7 +1,7 @@
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import {
   Animated, Easing,
   Pressable,
@@ -13,24 +13,29 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useFarmer from "../../../components/context/FarmerContext";
-import useSchemeForm from "../../../components/context/SchemeFormContext";
+import { useTheme } from "@/components/serviceFolder/ThemeContext";
+import React from "react";
 
 
-export default function FarmerHome() {
+function FarmerHome() {
+  console.log("farmer home stp rndrd")
   const heightAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
-  console.log("farmer home stp rndrd")
-  const [applicantData, setApplicantData] = useState<any>([]);
   const [flag, setFlag] = useState(false);
   const [error, setError] = useState("");
-  const { form, updateForm } = useSchemeForm();
   const { farmer, resetFarmer, updateFarmer } = useFarmer();
+  const { theme } = useTheme();
 
   const onSchemeFilingPress = () => {
     router.push("/(tabs)/farmer/schemeFiling/SchemeFilingHome")
   };
 
+  const loadedRef = useRef(false);
   useEffect(() => {
+    if (!farmer?.mobile_no) return;
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+
     let active = true;
 
     const fetchData = async () => {
@@ -40,14 +45,14 @@ export default function FarmerHome() {
         );
 
         if (!res.ok) {
-          setError("Server responded with error");
+          if (active) setError("Server responded with error");
           return;
         }
 
         const result = await res.json();
 
         if (!Array.isArray(result) || result.length === 0) {
-          setError("No beneficiary data found");
+          if (active) setError("No beneficiary data found");
           return;
         }
 
@@ -59,15 +64,8 @@ export default function FarmerHome() {
           appl_reg_no: result[0].appl_reg_no,
         });
 
-        updateForm((prev: any) => ({
-          ...prev,
-          registrationId: result[0].appl_reg_no,
-        }));
-
-        setApplicantData(result[0]);
       } catch (err) {
-        console.log(err);
-        setError("Network error");
+        if (active) setError("Network error");
       }
     };
 
@@ -76,7 +74,7 @@ export default function FarmerHome() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [farmer.mobile_no]);   // ✅ dependency added
 
   useEffect(() => {
     Animated.parallel([
@@ -119,43 +117,84 @@ export default function FarmerHome() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <Header />
-      <ScrollView contentContainerStyle={styles.container}>
-        
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: theme.background },
+      ]}
+    >
+
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { backgroundColor: theme.background },
+        ]}
+      >
+        <Header />
         {/* Title Bar */}
-        <View style={styles.titleBar}>
-          <Text style={styles.titleText}>
+        <View
+          style={[
+            styles.titleBar,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            },
+          ]}
+        >
+          <Text style={[styles.titleText, { color: theme.primary }]}>
             Farmer Registration and Scheme Filling Module
           </Text>
         </View>
 
         {/* Top Info Card */}
-        <View style={styles.infoCard}>
-          <Text style={styles.infoText}>State: Haryana</Text>
-          <Text style={styles.infoText}>
+        <View
+          style={[
+            styles.infoCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            },
+          ]}
+        >
+
+          <Text style={[styles.infoText, { color: theme.text }]}>
+            State: Haryana</Text>
+          <Text style={[styles.infoText, { color: theme.text }]}>
             Welcome: {farmer.applicant_name ?? "Loading..."}
           </Text>
-          <Text style={styles.infoText}>
+          <Text style={[styles.infoText, { color: theme.text }]}>
             Registration ID: {farmer?.appl_reg_no ?? "--"}
           </Text>
-          <Text style={styles.infoText}>
+          <Text style={[styles.infoText, { color: theme.text }]}>
+
             Date: {formatDate(currentDateTime)} • {formatTime(currentDateTime)}
           </Text>
 
           <Pressable
-            style={styles.logoutBtn}
+            style={[
+              styles.logoutBtn,
+              {
+                borderWidth: 1,
+                borderColor: theme.warning,
+                backgroundColor: "transparent",
+              },
+            ]}
             onPress={() => {
               resetFarmer();
-              router.replace("/home")
+              router.replace("/")
             }}
           >
-            <Text style={styles.logoutText}>Log out</Text>
+            <Text style={[styles.logoutText, { color: theme.warning }]}>Log out</Text>
           </Pressable>
         </View>
 
         {/* Menu Actions */}
-        <Text style={styles.sectionTitle}>Farmer Services</Text>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: theme.primary },
+          ]}
+        >Farmer Services</Text>
 
         <Animated.View
           style={{
@@ -165,20 +204,41 @@ export default function FarmerHome() {
           }}
         >
           <TouchableOpacity onPress={() => navigate("/farmer/applReg/nonPrjctBsd")}>
-            <View style={styles.drpdwn}>
-              <Text style={styles.ddTxt}>Non Project based</Text>
+            <View style={[
+              styles.drpdwn,
+              {
+                backgroundColor: theme.inputBg,
+                borderLeftColor: theme.primary,
+                borderColor: theme.border,
+              },
+            ]}>
+              <Text style={[styles.ddTxt, { color: theme.text }]}>Non Project based</Text>
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => navigate("/farmer/applReg/nonPrjctBsd")}>
-            <View style={styles.drpdwn}>
-              <Text style={styles.ddTxt}>Project based</Text>
+            <View style={[
+              styles.drpdwn,
+              {
+                backgroundColor: theme.inputBg,
+                borderLeftColor: theme.primary,
+                borderColor: theme.border,
+              },
+            ]}>
+              <Text style={[styles.ddTxt, { color: theme.text }]}>Project based</Text>
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => navigate("/farmer/applReg/nonPrjctBsd")}>
-            <View style={styles.drpdwn}>
-              <Text style={styles.ddTxt}>Horticulture training schemes</Text>
+            <View style={[
+              styles.drpdwn,
+              {
+                backgroundColor: theme.inputBg,
+                borderLeftColor: theme.primary,
+                borderColor: theme.border,
+              },
+            ]}>
+              <Text style={[styles.ddTxt, { color: theme.text }]}>Horticulture training schemes</Text>
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -187,78 +247,128 @@ export default function FarmerHome() {
 
           <View>
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
               onPress={() => {
                 setFlag(prev => !prev);
               }}
             >
 
-              <Text style={styles.menuText}>Application Registration</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Application Registration</Text>
             </Pressable>
 
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
               onPress={() => {
                 onSchemeFilingPress()
               }}
             >
-              <Text style={styles.menuText}>Scheme Filling / New Registration</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Scheme Filling / New Registration</Text>
             </Pressable>
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
               onPress={() => {
                 navigate("/farmer/services/ApplicationAcknowledgement")
               }}
             >
-              <Text style={styles.menuText}>Application Acknowledgement</Text>
-            </Pressable>
-            <Pressable
-              style={styles.menuCard}
-              onPress={() => navigate("/farmer/photoCapture")}
-            >
-              <Text style={styles.menuText}>Photo Capture</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Application Acknowledgement</Text>
             </Pressable>
 
-
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
               onPress={() => {
                 navigate('/farmer/services/UpdateMobileNumberScreen')
               }}
             >
-              <Text style={styles.menuText}>Request to Change Mobile Number</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Request to Change Mobile Number</Text>
             </Pressable>
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
             // onPress={() => {
             //   navigate('/farmer/schemeFiling/SchemeFilingHome')
             // }}
             >
-              <Text style={styles.menuText}>Upload Documents</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Upload Documents</Text>
             </Pressable>
             <Pressable
-              style={styles.menuCard}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
               onPress={() => {
                 navigate('/farmer/services/CoApplicantRegistration')
               }}
             >
-              <Text style={styles.menuText}>Co-Applicant / Multiple Owner Registration</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Co-Applicant / Multiple Owner Registration</Text>
             </Pressable>
             <Pressable
-              style={styles.menuCard}
-            onPress={() => {
-              navigate('/farmer/services/ApplicationStatus')
-            }}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}
+              onPress={() => {
+                navigate('/farmer/services/ApplicationStatus')
+              }}
             >
-              <Text style={styles.menuText}>Application Status</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                Application Status</Text>
             </Pressable>
             <Pressable
-              style={[styles.menuCard, {marginBottom: 30}]}
+              style={[
+                styles.menuCard,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                  marginBottom: 30
+                },
+              ]}
             // onPress={() => {
             //   navigate('/farmer/schemeFiling/SchemeFilingHome')
             // }}
             >
-              <Text style={styles.menuText}>PB – Scheme Filling / New Registration</Text>
+              <Text style={[styles.menuText, { color: theme.text }]}>
+                PB – Scheme Filling / New Registration</Text>
             </Pressable>
           </View>
         </View>
@@ -268,10 +378,11 @@ export default function FarmerHome() {
   );
 }
 
+export default React.memo(FarmerHome);
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#f4f6f5",
   },
 
   container: {
@@ -280,56 +391,55 @@ const styles = StyleSheet.create({
 
   titleBar: {
     borderRadius: 15,
-    backgroundColor: "#33691e",
-    padding: 14,
+    padding: 16,
+    marginHorizontal: 12,
+    marginTop: 12,
+    borderWidth: 1,
   },
 
+
   titleText: {
-    color: "#fff",
     fontSize: 16,
     fontWeight: "bold",
     textAlign: "center",
   },
 
   infoCard: {
-    backgroundColor: "#0a1d40ff",
-    margin: 12,
-    padding: 14,
-    borderRadius: 8,
+    marginHorizontal: 12,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
     elevation: 2,
   },
+
 
   infoText: {
     fontSize: 14,
     marginBottom: 4,
-    color: "#fff",
   },
 
   logoutBtn: {
     marginTop: 10,
-    backgroundColor: "#c62828",
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: "center",
   },
 
   logoutText: {
-    color: "#fff",
     fontWeight: "bold",
   },
 
   sectionTitle: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#1b5e20",
     marginLeft: 12,
     marginTop: 10,
     marginBottom: 8,
   },
-  drpdwn: {
-    backgroundColor: "#f3f7f5",   // soft green-white
-    borderLeftWidth: 4,
-    borderLeftColor: "#2f6f4e",   // govt green accent
+
+  drpdwn: {  // soft green-white
+    borderLeftWidth: 4,// govt green accent
     paddingVertical: 12,
     paddingHorizontal: 16,
     marginHorizontal: 12,
@@ -340,7 +450,6 @@ const styles = StyleSheet.create({
 
   ddTxt: {
     fontSize: 14,
-    color: "#1f3d2b",
     fontWeight: "500",
   },
 
@@ -350,14 +459,13 @@ const styles = StyleSheet.create({
   },
 
   menuCard: {
-    backgroundColor: "#ffffff",
-    padding: 14,
-    borderRadius: 8,
-    marginBottom: 10,
-    elevation: 1,
-    borderLeftWidth: 5,
-    borderLeftColor: "#7cb342",
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    marginVertical: 6,
+    elevation: 2,
   },
+
 
   menuText: {
     fontSize: 15,

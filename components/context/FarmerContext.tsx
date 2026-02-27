@@ -53,10 +53,10 @@ export type FarmerDTO = {
   appl_type: string; //
   status: string;
   mfmb: string; //
-  
-  year_code: string;  
-  year_main: string;   
-  dept_code: string;  
+
+  year_code: string;
+  year_main: string;
+  dept_code: string;
 
   so_wo_do_ho: string; //
   h_no: string; //
@@ -74,7 +74,7 @@ export type FarmerDTO = {
   branch_ECS_code: string; //
   account_no: string; //
 
-  scheme_nonmfmb: string; 
+  scheme_nonmfmb: string;
   uniqueid1: string;
   uniqueid2: string;
   pin_code: string; //
@@ -169,17 +169,35 @@ const FarmerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const [farmer, setFarmer] = useState<FarmerDTO>(initialFarmerState);
 
   const updateFarmer = React.useCallback((data: Partial<FarmerDTO>) => {
-    console.log("update farmer called")
-    setFarmer(prev => ({ ...prev, ...data }));
-  }, []);
+    setFarmer(prev => {
+      let hasChanged = false;
 
+      for (const key in data) {
+        if (prev[key as keyof FarmerDTO] !== data[key as keyof FarmerDTO]) {
+          hasChanged = true;
+          break;
+        }
+      }
+
+      if (!hasChanged) {
+        return prev; // 🔥 prevents unnecessary re-render
+      }
+
+      return { ...prev, ...data };
+    });
+  }, []);
 
   const resetFarmer = () => {
     setFarmer(initialFarmerState);
   };
+  const value = React.useMemo(() => ({
+    farmer,
+    updateFarmer,
+    resetFarmer
+  }), [farmer, updateFarmer]);
 
   return (
-    <FarmerContext.Provider value={{ farmer, updateFarmer, resetFarmer }}>
+    <FarmerContext.Provider value={value}>
       {children}
     </FarmerContext.Provider>
   );
@@ -195,4 +213,4 @@ const useFarmer = () => {
 
 export default useFarmer
 
-export {FarmerProvider}
+export { FarmerProvider }

@@ -1,7 +1,9 @@
 // app/(tabs)/farmer/services/registration.service.ts
+import { ApplicationForm } from "@/types/ApplicationForm";
 import { FarmerDTO } from "../context/FarmerContext";
+import { ApplicationFormDraft } from "../context/ApplicationFormContext";
 
-export function buildRegistrationPayload(farmer: FarmerDTO) {
+export function buildRegistrationPayload(farmer: ApplicationFormDraft) {
   if (!farmer) {
     console.warn("Farmer is empty, cannot build payload");
     return;
@@ -22,12 +24,14 @@ export function buildRegistrationPayload(farmer: FarmerDTO) {
     category_code: clean(farmer.category_code),
     caste_code: clean(farmer.caste_code),
     gender: clean(farmer.gender),
-    applicant_age: parseInt(String(farmer.applicant_age), 10) || 0, 
+    applicant_age: parseInt(String(farmer.applicant_age), 10) || 0,
 
-    year_code: "26", 
-    year_main: "2025-26",
+    year_code: clean(farmer.year_code) || "25",
+    year_main: clean(farmer.year_code) || "25",
     dept_code: "01",
-
+    std_code: "",
+    phone_resi: "",
+ 
     survey_no: clean(farmer.survey_no),
     land_area_own: clean(farmer.land_area_own),
     appl_type: clean(farmer.appl_type),
@@ -59,10 +63,10 @@ export function buildRegistrationPayload(farmer: FarmerDTO) {
     branch_ECS_code: clean(farmer.branch_ECS_code),
     account_no: clean(farmer.account_no),
 
-    scheme_nonmfmb: "N",
+    scheme_nonmfmb: clean(farmer.scheme_nonmfmb),
     message: "Application Submitted",
-    appl_reg_no: clean(farmer.appl_reg_no),
     uniqueid1: clean(farmer.uniqueid1),
     uniqueid2: clean(farmer.uniqueid2),
+    appl_reg_no: "",
   };
 }

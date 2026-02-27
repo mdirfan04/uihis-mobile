@@ -8,6 +8,7 @@ import { navigate } from "expo-router/build/global-state/routing";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useTheme } from "@/components/serviceFolder/ThemeContext";
 
 const KON = "08";
 const YEAR = "25";
@@ -22,8 +23,7 @@ export default function UpdateMobileNumberScreen() {
     const [relationName, setRelationName] = useState("");
     const [captchaValue, setCaptchaValue] = useState("");
     const [captchaInput, setCaptchaInput] = useState("");
-
-
+    const { theme } = useTheme();
 
     const [newMobile, setNewMobile] = useState("");
 
@@ -120,16 +120,21 @@ export default function UpdateMobileNumberScreen() {
     };
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
             <KeyboardAwareScrollView
                 enableOnAndroid
                 keyboardShouldPersistTaps="handled"
                 extraScrollHeight={80}
-                contentContainerStyle={[{ flexGrow: 1, padding: 16 }]}
+                contentContainerStyle={[{ flexGrow: 1, padding: 16, backgroundColor: theme.background }]}
                 showsVerticalScrollIndicator={false}
             >
                 <Header />
-                <Text style={{ fontSize: 20, fontWeight: "700", marginBottom: 20 }}>
+                <Text
+                    style={[
+                        styles.title,
+                        { color: theme.text }
+                    ]}
+                >
                     Update Mobile Number
                 </Text>
 
@@ -153,7 +158,15 @@ export default function UpdateMobileNumberScreen() {
                     onChangeText={setNewMobile}
                     keyboardType="number-pad"
                     maxLength={10}
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                 />
 
                 <Label text="Enter Captcha" />
@@ -163,40 +176,65 @@ export default function UpdateMobileNumberScreen() {
                 <TextInput
                     value={captchaInput}
                     onChangeText={(text) => setCaptchaInput(text.toUpperCase())}
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     autoCapitalize="characters"
                 />
 
                 <TouchableOpacity onPress={generateCaptcha}>
-                    <Text style={{ color: "#1976d2", marginTop: 6 }}>
+                    <Text style={{ color: theme.primary, marginTop: 6 }}>
                         Reload Captcha
                     </Text>
                 </TouchableOpacity>
 
-                {/* ACTION BUTTONS */}
-                <View style={{ flexDirection: "row", gap: 10, marginTop: 20 }}>
-                    <TouchableOpacity
+                <TouchableOpacity
                         style={[
                             styles.button,
-                            canSubmit ? styles.primary : styles.disabled,
+                            {
+                                backgroundColor: canSubmit
+                                    ? theme.primary
+                                    : theme.border,
+                                marginTop: 20,
+                                justifyContent: "center",
+                                alignSelf: "center",
+                                width: "70%",
+                            }
                         ]}
                         onPress={updateMobileNumber}
                         disabled={!canSubmit}
                     >
-                        <Text style={styles.btnText}>Update Mobile Number</Text>
+                        <Text style={[styles.btnText, { color: theme.text }]}>
+                            Update Mobile Number
+                        </Text>
                     </TouchableOpacity>
 
+                {/* ACTION BUTTONS */}
+                <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "space-around", marginBottom: 20 }}>
+                    
                     <TouchableOpacity
-                        style={[styles.button, styles.danger]}
+                        style={[
+                            styles.button,
+                            { backgroundColor: theme.warning }
+                        ]}
                         onPress={() => setNewMobile("")}
                     >
                         <Text style={styles.btnText}>Cancel</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                        style={[styles.button, styles.secondary]}
+                        style={[
+                            styles.button,
+                            { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }
+                        ]}
                         onPress={() => navigate("/(tabs)/farmer/farmerHome")}
                     >
-                        <Text style={styles.btnText}>Back</Text>
+                        <Text style={[styles.btnText, { color: theme.text }]}>Back</Text>
                     </TouchableOpacity>
                 </View>
                 <Footer />
@@ -207,63 +245,60 @@ export default function UpdateMobileNumberScreen() {
 
 /* ---------------- REUSABLE UI ---------------- */
 
-const Label = ({ text }: { text: string }) => (
-    <Text style={{ marginTop: 12, marginBottom: 4, fontWeight: "600" }}>
-        {text}
-    </Text>
-);
+const Label = ({ text }: { text: string }) => {
+    const { theme } = useTheme();
 
-const ReadOnlyInput = ({ value }: { value: string }) => (
-    <TextInput
-        value={value}
-        editable={false}
-        style={[styles.input, styles.readonly]}
-    />
-);
+    return (
+        <Text
+            style={[
+                styles.label,
+                { color: theme.text }
+            ]}
+        >
+            {text}
+        </Text>
+    );
+};
+
+
+const ReadOnlyInput = ({ value }: { value: string }) => {
+    const { theme } = useTheme();
+
+    return (
+        <TextInput
+            value={value}
+            editable={false}
+            style={[
+                styles.input,
+                {
+                    backgroundColor: theme.inputBg,
+                    borderColor: theme.border,
+                    color: theme.text,
+                    opacity: 0.8
+                }
+            ]}
+        />
+    );
+};
 
 const styles = StyleSheet.create({
     input: {
         borderWidth: 1,
-        borderColor: "#ccc",
         padding: 12,
         borderRadius: 6,
-        backgroundColor: "#fff",
-    },
-
-
-    readonly: {
-        backgroundColor: "#f2f2f2",
-    },
-
-    disabled: {
-        backgroundColor: "#bdbdbd",
     },
 
     button: {
-        flex: 1,
+        // flex: 1,
+        width: "40%",
         padding: 14,
         borderRadius: 6,
-        alignItems: "center", // ✅ now correctly typed
+        alignItems: "center",
     },
-
-
-    primary: {
-        backgroundColor: "#1976d2",
-    },
-
-
-    danger: {
-        backgroundColor: "#d32f2f",
-    },
-
-    secondary: {
-        backgroundColor: "#4a4848",
-    },
-
 
     btnText: {
-        color: "#fff",
-        fontWeight: "600", // ✅ valid RN union value
+        fontWeight: "600", 
+        justifyContent: "center",
     },
 
     title: {
@@ -271,7 +306,6 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         marginBottom: 20,
     },
-
 
     label: {
         marginTop: 12,

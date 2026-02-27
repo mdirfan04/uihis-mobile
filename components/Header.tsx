@@ -1,24 +1,38 @@
 import { View, Image, StyleSheet, TouchableOpacity, Text } from "react-native";
+import { useTheme } from "./serviceFolder/ThemeContext";
+import { darkTheme } from "@/theme/colors";
 
 type HeaderProps = {
   onMenuPress?: () => void;
 };
 
 export default function Header({ onMenuPress }: HeaderProps) {
+  const { theme } = useTheme();
+
   return (
     <View>
       {/* Header Image */}
       <Image
         source={require("../assets/images/header-banner.jpg")}
-        style={styles.image}
+        style={[
+          styles.image,
+          (theme==darkTheme) && { opacity: 0.8 }
+        ]}
         resizeMode="cover"
       />
 
       {/* Menu Bar (below image) */}
       {onMenuPress && (
-        <View style={styles.menuBar}>
-          <TouchableOpacity onPress={onMenuPress}>
-            <Text style={styles.menuIcon}>☰</Text>
+        <View style={[
+          styles.menuBar,
+          {
+            backgroundColor: theme.headerBar,
+            borderColor: theme.headerBorder,
+          },
+        ]}>
+          <TouchableOpacity onPress={onMenuPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={[styles.menuIcon, { color: theme.primary }]}>Menu</Text>
+            <Text style={[styles.menuIcon, { color: theme.primary }]}> ☰</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -35,14 +49,13 @@ const styles = StyleSheet.create({
   },
   menuBar: {
     height: 44,
-    backgroundColor: "#e8f5e9",
     justifyContent: "center",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderColor: "#c8e6c9",
   },
   menuIcon: {
+    textAlign: "right",
     fontSize: 22,
-    color: "#2e7d32",
+    fontWeight: "700",
   },
 });

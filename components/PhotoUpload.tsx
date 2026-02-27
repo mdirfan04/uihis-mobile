@@ -3,6 +3,8 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useTheme } from "./serviceFolder/ThemeContext";
+import { useApplicationForm } from "./context/ApplicationFormContext";
 
 type UploadPhoto = {
     uri: string;
@@ -17,19 +19,15 @@ const MAX_SIZE = 500 * 1024; // 500 KB
 
 const PhotoUpload = forwardRef(function PhotoUpload({
     value,
-    onChange,
-    onNext,
-    onBack,
     onValidityChange
 }: {
     value?: UploadPhoto | null;
-    onChange: (data: any, isValid: boolean) => void;
-    onNext: () => void;
-    onBack: () => void;
     onValidityChange?: (valid: boolean) => void;
 }, ref) {
 
     const [photo, setPhoto] = useState<UploadPhoto | null>(value || null);
+    const { theme } = useTheme();
+    const { updateFields } = useApplicationForm();
 
     useEffect(() => {
         onValidityChange?.(!!photo);
@@ -129,42 +127,61 @@ const PhotoUpload = forwardRef(function PhotoUpload({
                 size: photo.size,
             };
 
-            onChange(file, true);
+            updateFields({photo_uri: file.uri, photo_file: file});
         },
     }));
 
     return (
-        <View style={styles.card}>
-            <Text style={styles.stepTitle}>Upload Photo</Text>
+        <View
+            style={[
+                styles.card,
+                {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                },
+            ]}
+        >
+            <Text style={[styles.stepTitle, { color: theme.primary }]}>
+                Upload Photo</Text>
 
-            <View style={styles.photoContainer}>
+            <View
+                style={[
+                    styles.photoContainer,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                    },
+                ]}
+            >
+
                 {photo ? (
                     <Image source={{ uri: photo.uri }} style={styles.photo} />
                 ) : (
                     <View style={styles.noPhoto}>
-                        <Text style={styles.icon}>🖼</Text>
-                        <Text>No Image</Text>
+                        <Text style={styles.icon}>📷</Text>
+                        <Text style={{ color: theme.placeholder }}>
+                            No Photo Selected
+                        </Text>
                     </View>
+
                 )}
             </View>
 
-            <Pressable style={styles.uploadBtn} onPress={pickImage}>
+            <Pressable
+                style={[
+                    styles.uploadBtn,
+                    { backgroundColor: theme.primary },
+                ]}
+                onPress={pickImage}
+            >
+
                 <Text style={styles.uploadText}>Upload Photo</Text>
             </Pressable>
 
-            <Text style={styles.note}>
+            <Text style={[styles.note, { color: theme.placeholder }]}>
+
                 Only JPG/PNG allowed. Max size 500KB.
             </Text>
-
-            <View style={styles.actions}>
-                <Pressable style={styles.backBtn} onPress={onBack}>
-                    <Text>Back</Text>
-                </Pressable>
-
-                <Pressable style={styles.nextBtn} onPress={onNext}>
-                    <Text style={{ color: "#fff" }}>Next</Text>
-                </Pressable>
-            </View>
         </View>
     );
 });
@@ -173,27 +190,28 @@ export default PhotoUpload;
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: "#fff",
-        padding: 14,
-        borderRadius: 8,
+        padding: 16,
+        borderRadius: 14,
+        borderWidth: 1,
         elevation: 2,
     },
+
     stepTitle: {
         fontSize: 16,
         fontWeight: "bold",
-        color: "#1b5e20",
-        marginBottom: 12,
+        marginBottom: 14,
     },
+
     photoContainer: {
         height: 180,
         borderWidth: 1,
-        borderColor: "#cfd8dc",
-        borderRadius: 6,
+        borderRadius: 10,
         justifyContent: "center",
         alignItems: "center",
-        marginBottom: 12,
-        backgroundColor: "#f9f9f9",
+        marginBottom: 14,
+        overflow: "hidden",
     },
+
     photo: {
         width: "100%",
         height: "100%",
@@ -203,41 +221,40 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     icon: {
-        fontSize: 32,
-        marginBottom: 6,
+        fontSize: 36,
+        marginBottom: 8,
     },
     uploadBtn: {
-        backgroundColor: "#2e7d32",
-        padding: 10,
-        borderRadius: 6,
-        alignItems: "center",
-    },
-    uploadText: {
-        color: "#fff",
-        fontWeight: "bold",
-    },
+  paddingVertical: 12,
+  borderRadius: 10,
+  alignItems: "center",
+},
+
+uploadText: {
+  color: "#fff",
+  fontWeight: "bold",
+  fontSize: 14,
+},
     note: {
         fontSize: 12,
-        color: "#555",
         marginTop: 8,
     },
+
     actions: {
         flexDirection: "row",
         justifyContent: "space-between",
         marginTop: 16,
     },
     backBtn: {
-        padding: 10,
-        backgroundColor: "#e0e0e0",
-        borderRadius: 6,
-        width: "45%",
+        padding: 12,
+        borderRadius: 8,
+        width: "48%",
         alignItems: "center",
     },
     nextBtn: {
-        padding: 10,
-        backgroundColor: "#2e7d32",
-        borderRadius: 6,
-        width: "45%",
+        padding: 12,
+        borderRadius: 8,
+        width: "48%",
         alignItems: "center",
     },
 });

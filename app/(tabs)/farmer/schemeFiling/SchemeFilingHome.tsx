@@ -1,67 +1,44 @@
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
+import useFarmer from '@/components/context/FarmerContext';
+import useSchemeForm from '@/components/context/SchemeFormContext';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Alert,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
-    View,
+    View
 } from 'react-native';
-import useSchemeForm from '../../../../components/context/SchemeFormContext';
-import Stepper from '@/components/SchemeStepper';
-import useFarmer from '@/components/context/FarmerContext';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-
-const steps = [
-    'Component Details',
-    'Land Area & Other Details',
-    'Land Location',
-    'Review & Edit',
-];
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '@/components/serviceFolder/ThemeContext';
+import { ThemeType } from '@/theme/colors';
 
 export default function SchemeFilingHome() {
     const [regNo, setRegNo] = useState('');
     const [dateTime, setDateTime] = useState('');
-    const [applicant, setApplicant] = useState<any>(null);
-    const [schemes, setSchemes] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [ackData, setAckData] = useState<any[]>([]);
-    const [currentStep, setCurrentStep] = useState(0);
-    const [stepValid, setStepValid] = useState<boolean[]>(
-        Array(steps.length).fill(false)
-    );
+    const { form, updateForm } = useSchemeForm();
+    const { theme } = useTheme();
+    const themedStyles = styles(theme);
 
     const { farmer } = useFarmer()
     useEffect(() => {
-        // login time (static once)
+        if (!farmer?.appl_reg_no) return;
+
         const now = new Date();
         setDateTime(now.toLocaleString());
-        setRegNo(farmer.appl_reg_no)
-        // console.log("in scheme filing", farmer.appl_reg_no)
-    }, []);
+        setRegNo(farmer.appl_reg_no);
 
-    const fetchDetails = async () => {
-        console.log("regNo: ", regNo)
-        try {
-            await fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getbeneficiarydetails?kon=08&appl_reg_no=${regNo}`)
-                .then(res => res.json())
-                .then(data => {
-                    // console.log(data)
-                    setApplicant(data[0])
-                    // console.log(applicant)
-                })
-                .catch(err => console.log(err))
-
-            setSchemes([]);
-        } catch (err) {
-            Alert.alert('Error', 'Failed to fetch details');
+        if (!form.registrationId) {
+            updateForm({ registrationId: farmer.appl_reg_no });
         }
-    };
+    }, [farmer]);
+
 
     const onFetch = async () => {
         console.log(regNo)
@@ -87,249 +64,252 @@ export default function SchemeFilingHome() {
         }
     };
 
-    const goNext = () => setCurrentStep(s => s + 1);
-    const goBack = () => setCurrentStep(s => s - 1);
-
     return (
-        <KeyboardAwareScrollView
-      enableOnAndroid
-      keyboardShouldPersistTaps="handled"
-      extraScrollHeight={80}
-    //   contentContainerStyle={{ padding: 16 }}
-    >
-        <SafeAreaView style={{ flex: 1 }}>
-            <ScrollView style={styles.container}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+            <KeyboardAwareScrollView
+                enableOnAndroid
+                keyboardShouldPersistTaps="handled"
+                extraScrollHeight={80}
+                contentContainerStyle={{
+                    padding: 10,
+                    flexGrow: 1,
+                    backgroundColor: theme.background,
+                }}
+            >
+
                 <Header />
 
                 {/* Title Bar */}
-                <View style={styles.titleBar}>
-                    <Text style={styles.titleText}>
+                <View style={themedStyles.titleBar}>
+                    <Text style={themedStyles.titleText}>
                         Farmer&apos;s Scheme Filling / Registration
                     </Text>
                 </View>
 
                 {/* Top Bar */}
-                <View style={styles.topBar}>
-                    <Text style={styles.topText}>State: Haryana</Text>
-                    <Text style={styles.topText}>
-                        WELCOME "{farmer.applicant_name + '"\n'}
-                        RegistrationID: {regNo}
-                    </Text>
-                    <Text style={styles.topText}>Date: {dateTime}</Text>
+                <View style={themedStyles.topBar}>
+                    <Text style={themedStyles.topText}>State: Haryana</Text>
+                    {farmer && (
+                        <Text style={themedStyles.topText}>
+                            WELCOME "{farmer.applicant_name}" {"\n"}
+                            RegistrationID: {regNo}
+                        </Text>
+                    )}
+                    <Text style={themedStyles.topText}>Date: {dateTime}</Text>
                 </View>
 
                 {/* Fetch Form */}
-                <View style={styles.card}>
-                    <Text style={styles.label}>
+                <View style={themedStyles.card}>
+                    <Text style={themedStyles.label}>
                         Enter Your Application / Registration Number
                     </Text>
 
                     <TextInput
-                        style={styles.input}
+                        style={themedStyles.input}
                         value={regNo}
                         editable={false}
                     />
 
-                    <View style={styles.row}>
-                        <TouchableOpacity style={styles.primaryBtn} onPress={onFetch}>
-                            <Text style={styles.btnText}>Fetch Details</Text>
+                    <View style={themedStyles.row}>
+                        <TouchableOpacity style={themedStyles.primaryBtn} onPress={onFetch}>
+                            <Text style={themedStyles.btnText}>Fetch Details</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={styles.dangerBtn}
+                            style={themedStyles.dangerBtn}
                             onPress={() => router.push("/(tabs)/farmer/farmerHome")}
                         >
-                            <Text style={styles.btnText}>Exit</Text>
+                            <Text style={themedStyles.btnText}>Exit</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
 
-                {/* Applicant Info */}
-                {applicant && (
-                    <View style={styles.card}>
-                        <Text style={styles.sectionTitle}>Applicant Information</Text>
-                        <InfoRow label="Applicant Name" value={applicant.applicant_name} />
-                        <InfoRow label="Relation Name" value={applicant.swdh_name} />
-                        <InfoRow label="Applicant Type" value={applicant.appl_type} />
-                        <InfoRow label="Category" value={applicant.category_code} />
-                        <InfoRow label="Land Survey No" value={applicant.survey_no} />
+                {ackData.length > 0 && (
+                    <View style={themedStyles.card}>
+                        <Text style={themedStyles.sectionTitle}>Applicant Information</Text>
+                        <InfoRow label="Applicant Name" value={ackData[0].applicant_name} themedStyles={themedStyles} />
+                        <InfoRow label="Relation Name" value={ackData[0].swdh_name} themedStyles={themedStyles} />
+                        <InfoRow label="Applicant Type" value={ackData[0].appl_type} themedStyles={themedStyles} />
+                        <InfoRow label="Category" value={ackData[0].category_code} themedStyles={themedStyles} />
+                        <InfoRow label="Land Survey No" value={ackData[0].survey_no} themedStyles={themedStyles} />
+                        <InfoRow label="Land Area" value={ackData[0].land_area} themedStyles={themedStyles} />
                     </View>
                 )}
 
                 {/* Scheme Table */}
                 {
                     ackData.length == 0 && (
-                        <Text style={styles.addText}>No scheme data available</Text>
+                        <Text style={themedStyles.addText}>No scheme data available</Text>
                     )
                 }
 
                 {ackData.length > 0 && (
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Scheme Details</Text>
+                    <View style={themedStyles.section}>
+                        <Text style={themedStyles.sectionTitle}>Scheme Details</Text>
 
                         {ackData.map((item, index) => (
-                            <View key={index} style={styles.schemeCard}>
-                                <InfoRow label="Scheme" value={item.component_type_name} />
-                                <InfoRow label="Component" value={item.component_name} />
-                                <InfoRow label="Sub Component" value={item.sub_component_name} />
-                                <InfoRow label="Crop Name" value={item.crop_item_name} />
-                                <InfoRow label="Land Area Applied" value={item.land_area} />
+                            <View key={index} style={themedStyles.schemeCard}>
+                                <InfoRow label="Scheme" value={item.component_type_name} themedStyles={themedStyles} />
+                                <InfoRow label="Component" value={item.component_name}  themedStyles={themedStyles} />
+                                <InfoRow label="Sub Component" value={item.sub_component_name} themedStyles={themedStyles} />
+                                <InfoRow label="Crop Name" value={item.crop_item_name} themedStyles={themedStyles} />
+                                <InfoRow label="Land Area Applied" value={item.land_area} themedStyles={themedStyles} />
                             </View>
                         ))}
                     </View>
                 )}
 
                 {/* Add Scheme */}
-                <Text style={styles.addText}>Do You Want To Add Scheme</Text>
+                <Text style={themedStyles.addText}>Do You Want To Add Scheme</Text>
 
-                <View style={styles.row}>
+                <View style={themedStyles.row}>
                     <TouchableOpacity
-                        style={styles.primaryBtn}
-                        onPress={() => router.push("/(tabs)/farmer/schemeFiling/compDtls")}
+                        style={themedStyles.primaryBtn}
+                        onPress={() => router.push("/(tabs)/farmer/schemeFiling/StepForm")}
                     >
-                        <Text style={styles.btnText}>Yes</Text>
+                        <Text style={themedStyles.btnText}>Yes</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        style={styles.dangerBtn}
+                        style={themedStyles.dangerBtn}
                         onPress={() => Alert.alert('No pressed')}
                     >
-                        <Text style={styles.btnText}>No</Text>
+                        <Text style={themedStyles.btnText}>No</Text>
                     </TouchableOpacity>
                 </View>
                 <Footer />
-            </ScrollView>
+
+            </KeyboardAwareScrollView>
         </SafeAreaView>
-        </KeyboardAwareScrollView>
     );
 }
 
 /* Small reusable row */
-const InfoRow = ({ label, value }: { label: string; value?: string }) => (
-    <View style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.value}>{value || "-"}</Text>
-    </View>
+const InfoRow = ({ label, value, themedStyles }: { label: string; value?: string; themedStyles: any }) => (
+  <View style={themedStyles.row}>
+    <Text style={themedStyles.label}>{label}</Text>
+    <Text style={themedStyles.value}>{value || "-"}</Text>
+  </View>
 );
 
-const styles = StyleSheet.create({
-    container: {
-        margin: 5,
-        flex: 1,
-        backgroundColor: '#f5f5f5',
-    },
-    titleBar: {
-        borderRadius: 13,
-        backgroundColor: '#2e7d32',
-        padding: 14,
-    },
-    titleText: {
-        color: '#fff',
-        fontSize: 18,
-        fontWeight: '700',
-        textAlign: 'center',
-    },
-    section: {
-        margin: 16,
-        borderTopWidth: 1,
-        borderTopColor: "#ddd",
-        paddingTop: 12,
-    },
-    schemeCard: {
-        borderWidth: 1,
-        borderColor: "#e0e0e0",
-        borderRadius: 6,
-        padding: 10,
-        marginBottom: 10,
-    },
-    topBar: {
-        margin: 10,
-        borderRadius: 10,
-        backgroundColor: '#263238',
-        padding: 12,
-    },
-    topText: {
-        fontSize: 14,
-        color: '#fff',
-        marginBottom: 4,
-        fontWeight: '500',
-        paddingLeft: 10
-    },
-    card: {
-        backgroundColor: '#fff',
-        margin: 10,
-        padding: 20,
-        borderRadius: 8,
-        elevation: 2,
-    },
-    label: {
-        fontWeight: '600',
-        marginBottom: 6,
-    },
-    input: {
-        borderWidth: 1,
-        borderColor: '#ccc',
-        borderRadius: 6,
-        padding: 10,
-        backgroundColor: '#eee',
-    },
-    value: {
-        fontWeight: "500",
-        color: "#000",
-        flex: 1,
-        textAlign: "right",
-    },
-    row: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: 6,
-        marginBottom: 6,
-    },
-    primaryBtn: {
-        backgroundColor: '#2045dcff',
-        padding: 10,
-        borderRadius: 6,
-        minWidth: '45%',
-        alignItems: 'center',
-    },
-    dangerBtn: {
-        backgroundColor: '#c62828',
-        padding: 10,
-        borderRadius: 6,
-        minWidth: '45%',
-        alignItems: 'center',
-    },
-    btnText: {
-        color: '#fff',
-        fontWeight: '600',
-    },
-    sectionTitle: {
-        fontSize: 16,
-        fontWeight: '700',
-        marginBottom: 8,
-    },
-    infoRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginVertical: 4,
-    },
-    infoLabel: {
-        fontWeight: '600',
-        color: '#555',
-    },
-    infoValue: {
-        color: '#000',
-    },
-    noData: {
-        textAlign: 'center',
-        color: '#777',
-        marginVertical: 10,
-    },
-    addText: {
-        textAlign: "center",
-        fontSize: 14,
-        fontWeight: '700',
-        marginLeft: 10,
-        marginTop: 10,
-    },
+const styles = (theme: ThemeType) => StyleSheet.create({
+  titleBar: {
+    marginTop: 12,
+    backgroundColor: theme.headerBar,
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.headerBorder,
+    marginBottom: 16,
+  },
+
+  titleText: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: theme.text,
+  },
+
+  topBar: {
+    marginVertical: 12,
+    borderRadius: 12,
+    backgroundColor: theme.surface,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  topText: {
+    fontSize: 14,
+    color: theme.text,
+    marginBottom: 4,
+    fontWeight: "500",
+  },
+
+  card: {
+    backgroundColor: theme.surface,
+    padding: 16,
+    borderRadius: 14,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  label: {
+    fontWeight: "600",
+    marginBottom: 6,
+    color: theme.text,
+  },
+
+  input: {
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: theme.inputBg,
+    color: theme.text,
+  },
+
+  value: {
+    fontWeight: "500",
+    color: theme.text,
+    flex: 1,
+    textAlign: "right",
+  },
+
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    marginVertical: 6,
+    alignItems: "center",
+  },
+
+  primaryBtn: {
+    backgroundColor: theme.primary,
+    padding: 12,
+    borderRadius: 8,
+    minWidth: "45%",
+    alignItems: "center",
+  },
+
+  dangerBtn: {
+    backgroundColor: theme.warning || theme.accent,
+    padding: 12,
+    borderRadius: 8,
+    minWidth: "45%",
+    alignItems: "center",
+  },
+
+  btnText: {
+    color: "#fff",
+    fontWeight: "600",
+  },
+
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 10,
+    color: theme.text,
+  },
+
+  schemeCard: {
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+    backgroundColor: theme.inputBg,
+  },
+
+  addText: {
+    textAlign: "center",
+    fontSize: 15,
+    fontWeight: "700",
+    marginVertical: 12,
+    color: theme.text,
+  },
+
+  section: {
+    marginTop: 10,
+  },
 });
+

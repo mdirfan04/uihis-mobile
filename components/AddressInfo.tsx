@@ -1,8 +1,9 @@
-import { View, Text, TextInput, StyleSheet } from "react-native";
+import { ThemeType } from "@/theme/colors";
 import { Picker } from "@react-native-picker/picker";
-import React, { useEffect, useState } from "react";
-import useFarmer from "./context/FarmerContext";
-import { forwardRef, useImperativeHandle, useRef, memo } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useApplicationForm } from "./context/ApplicationFormContext";
+import { useTheme } from "./serviceFolder/ThemeContext";
 
 type AddressForm = {
     state: string;
@@ -15,6 +16,7 @@ type AddressForm = {
     streetLocation: string;
     addressInLocalLanguage: string;
     pinCode: string;
+    mobile: string;
 };
 /* ------------------ REQUIRED FIELDS ------------------ */
 const REQUIRED = [
@@ -27,272 +29,311 @@ const REQUIRED = [
     "pinCode",
 ] as const;
 
+const INITIAL_FORM: AddressForm = {
+    state: "08",
+    district: "",
+    block: "",
+    panchayat: "",
+    village: "",
+    habitation: "",
+    houseNo: "",
+    streetLocation: "",
+    addressInLocalLanguage: "",
+    pinCode: "",
+    mobile: "",
+};
 const AddressInfo = memo(forwardRef(function AddressInfo({
     initialValue,
     onValidityChange,
-    onChange,
 }: {
-    initialValue?: Partial<AddressForm>;
+    initialValue?: Partial<typeof INITIAL_FORM>;
     onValidityChange?: (valid: boolean) => void;
-    onChange: (data: AddressForm, isValid: boolean) => void;
 }, ref) {
-    const { farmer } = useFarmer();
+    // const { farmer } = useFarmer();
     console.log("addrs info rndrd")
     /* ------------------ LOCAL DRAFT STATE ------------------ */
-    const [form, setForm] = useState<AddressForm>(() => ({
-        state: "08",
-        district: initialValue?.district ?? "",
-        block: initialValue?.block ?? "",
-        panchayat: initialValue?.panchayat ?? "",
-        village: initialValue?.village ?? "",
-        habitation: initialValue?.habitation ?? "",
-        houseNo: initialValue?.houseNo ?? "",
-        streetLocation: initialValue?.streetLocation ?? "",
-        addressInLocalLanguage: initialValue?.addressInLocalLanguage ?? "",
-        pinCode: initialValue?.pinCode ?? "",
-    }));
+    const [form, setForm] = useState(initialValue ? { ...INITIAL_FORM, ...initialValue } : INITIAL_FORM);
 
-    /* ------------------ INIT FROM PARENT (ONCE) ------------------ */
     const lastValidRef = useRef<boolean | null>(null);
+    const { theme } = useTheme();
+    const { updateFields } = useApplicationForm();
 
     /* ------------------ DROPDOWN DATA ------------------ */
     const [districts, setDistricts] = useState<[string, string][]>([]);
     const [blocks, setBlocks] = useState<[string, string][]>([]);
     const [panchayats, setPanchayats] = useState<[string, string][]>([]);
     const [villages, setVillages] = useState<[string, string][]>([]);
+    const [loading, setLoading] = useState({ dist: false, blk: false, pan: false, vil: false });
+    const reqId = useRef({ dist: 0, blk: 0, pan: 0, vil: 0 });
+    const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const [loadingDistrict, setLoadingDistrict] = React.useState(false);
-    const [loadingBlock, setLoadingBlock] = React.useState(false);
-    const [loadingPanchayat, setLoadingPanchayat] = React.useState(false);
-    const [loadingVillage, setLoadingVillage] = React.useState(false);
+    /* ------------------ FETCHING LOGIC ------------------ */
 
-    /* ------------------ FETCH HELPERS ------------------ */
-    const safeFetch = async (
-        url: string,
-        setter: React.Dispatch<React.SetStateAction<[string, string][]>>,
-        loader?: React.Dispatch<React.SetStateAction<boolean>>,
-        signal?: AbortSignal
-    ) => {
-        if (signal?.aborted) return;
-        loader?.(true);
-        try {
-            const res = await fetch(url, { signal });
-            const data = await res.json();
-            if (!signal?.aborted) {
-                const formatted = Array.isArray(data)
-                    ? data.map((d: any) => Object.values(d).slice(0, 2))
-                    : [];
-                setter(formatted as [string, string][]);
-            }
-        } catch (e) {
-            if (!signal?.aborted) setter([]);
-        } finally {
-            if (!signal?.aborted) loader?.(false);
-        }
-    };
-
-    /* ------------------ FETCH DISTRICTS ------------------ */
-    React.useEffect(() => {
-        console.log("distritcs ldng")
-        const controller = new AbortController();
-        safeFetch(
-            "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08",
-            setDistricts,
-            setLoadingDistrict,
-            controller.signal
-        );
-        return () => controller.abort();
+    // Fetch Districts
+    useEffect(() => {
+        const id = ++reqId.current.dist;
+        setLoading(prev => ({ ...prev, dist: true }));
+        fetch("https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getDistricts?kon=08&state_code=08")
+            .then(res => res.json())
+            .then(data => {
+                if (id !== reqId.current.dist) return;
+                setDistricts(Array.isArray(data) ? data.map((d: any) => Object.values(d).slice(0, 2) as [string, string]) : []);
+            })
+            .finally(() => { if (id === reqId.current.dist) setLoading(prev => ({ ...prev, dist: false })); });
     }, []);
 
-    const onDistrictChange = (v: string) => {
+    // Fetch Blocks
+    useEffect(() => {
+        if (!form.district) { setBlocks([]); return; }
+        const id = ++reqId.current.blk;
+        setLoading(prev => ({ ...prev, blk: true }));
+        fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getMandals?kon=08&state_code=08&district_code=${form.district}`)
+            .then(res => res.json())
+            .then(data => {
+                if (id !== reqId.current.blk) return;
+                setBlocks(Array.isArray(data) ? data.map((d: any) => Object.values(d).slice(0, 2) as [string, string]) : []);
+            })
+            .finally(() => { if (id === reqId.current.blk) setLoading(prev => ({ ...prev, blk: false })); });
+    }, [form.district]);
+
+    // Fetch Panchayats
+    useEffect(() => {
+        if (!form.block) { setPanchayats([]); return; }
+        const id = ++reqId.current.pan;
+        setLoading(prev => ({ ...prev, pan: true }));
+        fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getPanchayats?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}`)
+            .then(res => res.json())
+            .then(data => {
+                if (id !== reqId.current.pan) return;
+                setPanchayats(Array.isArray(data) ? data.map((d: any) => Object.values(d).slice(0, 2) as [string, string]) : []);
+            })
+            .finally(() => { if (id === reqId.current.pan) setLoading(prev => ({ ...prev, pan: false })); });
+    }, [form.block, form.district]);
+
+    // Fetch Villages
+    useEffect(() => {
+        if (!form.panchayat) { setVillages([]); return; }
+        const id = ++reqId.current.vil;
+        setLoading(prev => ({ ...prev, vil: true }));
+        fetch(`https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getVillages?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}&panchayat_code=${form.panchayat}`)
+            .then(res => res.json())
+            .then(data => {
+                if (id !== reqId.current.vil) return;
+                setVillages(Array.isArray(data) ? data.map((d: any) => Object.values(d).slice(0, 2) as [string, string]) : []);
+            })
+            .finally(() => { if (id === reqId.current.vil) setLoading(prev => ({ ...prev, vil: false })); });
+    }, [form.panchayat, form.block, form.district]);
+
+    useImperativeHandle(ref, () => ({
+        commit() {
+            const findLabel = (
+                list: [string, string][],
+                value: string
+            ) => list.find(([val]) => val === value)?.[1] || "";
+
+            updateFields({
+                state_name: "HARYANA",
+                district_code: form.district,
+                district_name: findLabel(districts, form.district),
+
+                mandal_code: form.block,
+                mandal_name: findLabel(blocks, form.block),
+
+                panchayat_code: form.panchayat,
+                panchayat_name: findLabel(panchayats, form.panchayat),
+
+                village_code: form.village,
+                village_name: findLabel(villages, form.village),
+
+                habitation_code: form.habitation,
+
+                h_no: form.houseNo,
+                street_location: form.streetLocation,
+                address_in_local_language: form.addressInLocalLanguage,
+                pin_code: form.pinCode,
+                mobile_no: form.mobile,
+            });
+        },
+    }), [
+        form,
+        districts,
+        blocks,
+        panchayats,
+        villages,
+        updateFields
+    ]);
+    // const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const validate = useCallback(() => {
+        const valid = REQUIRED.every(
+            k => form[k]?.toString().trim().length > 0
+        );
+
+        if (lastValidRef.current !== valid) {
+            lastValidRef.current = valid;
+            onValidityChange?.(valid);
+        }
+    }, [form, onValidityChange]);
+
+    const onUserInput = useCallback(() => {
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => {
+            validate();
+        }, 600);
+    }, [validate]);
+
+    /* ------------------ SAFE UPDATE ------------------ */
+    const updateText = useCallback((key: keyof AddressForm, val: string) => {
+        let value = val;
+
+        if (key === "pinCode") {
+            value = val.replace(/[^0-9]/g, "").slice(0, 6);
+        }
+
+        if (key === "houseNo") {
+            value = val.slice(0, 20);
+        }
+
+        setForm(prev => ({
+            ...prev,
+            [key]: value
+        }));
+
+        onUserInput();
+    }, [onUserInput]);
+    
+    const onDistrictChange = useCallback((v: string) => {
         setForm(prev => ({
             ...prev,
             district: v,
             block: "",
             panchayat: "",
-            village: "",
+            village: ""
         }));
-    };
 
-    const onBlockChange = (v: string) => {
+        onUserInput();
+    }, [onUserInput]);
+
+    const onBlockChange = useCallback((v: string) => {
         setForm(prev => ({
             ...prev,
             block: v,
             panchayat: "",
-            village: "",
+            village: ""
         }));
-    };
 
-    const onPanchayatChange = (v: string) => {
-        setForm(prev => ({
-            ...prev,
-            panchayat: v,
-            village: "",
-        }));
-    };
+        onUserInput();
+    }, [onUserInput]);
 
+    const onPanchayatChange = useCallback((v: string) => {
+        setForm(prev => ({ ...prev, panchayat: v, village: "" }));
+        onUserInput();
+    }, [onUserInput]);
 
-    /* ------------------ FETCH BLOCKS ------------------ */
-    React.useEffect(() => {
-        if (!form.district) {
-            setBlocks([]);
-            return;
-        };
-        console.log("mandals ldng")
-        const controller = new AbortController()
-        safeFetch(
-            `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getMandals?kon=08&state_code=08&district_code=${form.district}`,
-            setBlocks,
-            setLoadingBlock,
-            controller.signal
-        );
-        return () => controller.abort()
-    }, [form.district]);
-
-    /* ------------------ FETCH PANCHAYATS ------------------ */
-    React.useEffect(() => {
-        if (!form.block) return;
-        console.log("panchyts ldng")
-        const controller = new AbortController();
-        safeFetch(
-            `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getPanchayats?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}`,
-            setPanchayats,
-            setLoadingPanchayat,
-            controller.signal
-        );
-        return () => controller.abort()
-    }, [form.block]);
-
-    /* ------------------ FETCH VILLAGES ------------------ */
-    React.useEffect(() => {
-        if (!form.panchayat) return;
-        console.log("villages ldng")
-        const controller = new AbortController();
-        safeFetch(
-            `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getVillages?kon=08&state_code=08&district_code=${form.district}&mandal_code=${form.block}&panchayat_code=${form.panchayat}`,
-            setVillages,
-            setLoadingVillage,
-            controller.signal
-        );
-        return () => controller.abort()
-    }, [form.panchayat]);
-
-    /* ------------------ SAFE UPDATE ------------------ */
-    const update = (key: keyof typeof form, val: string) => {
-        setForm(prev => ({ ...prev, [key]: val }));
-    };
-
-    useImperativeHandle(ref, () => ({
-        commit() {
-            const valid = REQUIRED.every(k => {
-                if (k === "pinCode") return /^\d{6}$/.test(form.pinCode);
-                return form[k as keyof AddressForm]?.toString().trim();
-            });
-
-            onChange(form, !!valid);
-        },
-    }));
+    const onVillageChange = useCallback((v: string) => {
+        setForm(prev => ({ ...prev, village: v }));
+        onUserInput();
+    }, [onUserInput]);
 
     useEffect(() => {
-        const valid = REQUIRED.every(k => {
-            if (k === "pinCode") return /^\d{6}$/.test(form.pinCode || "");
-            const val = form[k as keyof AddressForm];
-            return val && val.toString().trim().length > 0;
-        });
+        return () => {
+            if (typingTimer.current) clearTimeout(typingTimer.current);
+        };
+    }, []);
 
-        if (lastValidRef.current !== valid) {
-            lastValidRef.current = valid;
-            // Pushing to next frame to prevent re-render loop crash
-            requestAnimationFrame(() => {
-                onValidityChange?.(valid);
-            });
+    useEffect(() => {
+        if (initialValue) {
+            setForm(prev => ({
+                ...prev,
+                ...initialValue
+            }));
         }
-    }, [form]);
+    }, [initialValue]);
 
-    /* ------------------ UI ------------------ */
     return (
-        <View style={styles.card}>
-            <Text style={styles.stepTitle}>Address For Correspondence</Text>
+        <View
+            style={[
+                styles.card,
+                {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                },
+            ]}
+        >
+            <Text style={[styles.stepTitle, { color: theme.primary }]}>Address For Correspondence</Text>
 
-            <Label text="State" />
-            <Input value="HARYANA" importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
-                disabled />
+            <Label text="State" theme={theme} />
+            <Input value="HARYANA" disabled theme={theme} />
 
-            <Label text="District" />
+            <Label text="District" theme={theme} />
             <PickerBox
                 value={form.district}
                 onChange={onDistrictChange}
-                items={[["", loadingDistrict ? "Loading..." : "--Select District--"], ...(districts || [])]}
+                items={[["", loading.dist ? "Loading..." : "--Select District--"], ...(districts || [])]}
+                theme={theme}
             />
 
-            <Label text="Mandal" />
+            <Label text="Mandal" theme={theme} />
             <PickerBox
                 value={form.block}
-                disabled={!form.district || loadingBlock}
+                disabled={!form.district || loading.blk}
                 onChange={onBlockChange}
-                items={[["", loadingBlock ? "Loading..." : "--Select Mandal--"], ...(blocks || [])]}
+                items={[["", loading.blk ? "Loading..." : "--Select Mandal--"], ...(blocks || [])]}
+                theme={theme}
             />
 
-            <Label text="Panchayat" />
+            <Label text="Panchayat" theme={theme} />
             <PickerBox
                 value={form.panchayat}
-                disabled={!form.block || loadingPanchayat}
+                disabled={!form.block || loading.pan}
                 onChange={onPanchayatChange}
-                items={[["", loadingPanchayat ? "Loading..." : "--Select Panchayat--"], ...(panchayats || [])]}
+                items={[["", loading.pan ? "Loading..." : "--Select Panchayat--"], ...(panchayats || [])]}
+                theme={theme}
             />
 
-            <Label text="Village" />
+            <Label text="Village" theme={theme} />
             <PickerBox
                 value={form.village}
-                disabled={!form.panchayat || loadingVillage}
-                onChange={v => update("village", v)}
-                items={[["", loadingVillage ? "Loading..." : "--Select Village--"], ...(villages || [])]}
+                disabled={!form.panchayat || loading.vil}
+                onChange={onVillageChange}
+                items={[["", loading.vil ? "Loading..." : "--Select Village--"], ...(villages || [])]}
+                theme={theme}
             />
 
-            <Label text="Habitation" optional />
+            <Label text="Habitation" optional theme={theme} />
             <PickerBox
                 value={form.habitation}
-                onChange={v => update("habitation", v)}
+                onChange={v => updateText("habitation", v)}
                 items={[
                     ["", "--Select Habitation--"],
                     ["01", "Habitation 1"],
                     ["02", "Habitation 2"],
                     ["03", "Habitation 3"],
                 ]}
+                theme={theme}
             />
 
-            <Label text="House No" />
-            <Input value={form.houseNo} onChange={v => update("houseNo", v)} importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
+            <Label text="House No" theme={theme} />
+            <Input value={form.houseNo} onChange={v => updateText("houseNo", v)} theme={theme}
             />
 
-            <Label text="Street / Location" />
-            <Input value={form.streetLocation} onChange={v => { update("streetLocation", v) }}
-                importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
+            <Label text="Street / Location" theme={theme} />
+            <Input value={form.streetLocation} onChange={v => { updateText("streetLocation", v) }}
+                theme={theme}
             />
 
-            <Label text="Address in Local Language" optional />
-            <Input value={form.addressInLocalLanguage} onChange={v => update("addressInLocalLanguage", v)} importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
+            <Label text="Address in Local Language" optional theme={theme} />
+            <Input value={form.addressInLocalLanguage} onChange={v => updateText("addressInLocalLanguage", v)}
+                theme={theme}
             />
 
-            <Label text="PIN Code" />
-            <Input value={form.pinCode} onChange={v => update("pinCode", v)} keyboard="numeric"
-                importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
+            <Label text="PIN Code" theme={theme} />
+            <Input value={form.pinCode} onChange={v => updateText("pinCode", v)} keyboard="numeric"
+                theme={theme}
             />
 
-            <Label text="Mobile No" />
-            <Input value={farmer.mobile_no} importantForAutofill="no"
-                autoComplete="off"
-                textContentType="none"
+            <Label text="Mobile No" theme={theme} />
+            <Input value={form.mobile} theme={theme}
                 disabled />
         </View>
     );
@@ -301,101 +342,150 @@ const AddressInfo = memo(forwardRef(function AddressInfo({
 export default AddressInfo;
 
 /* ------------------ SMALL COMPONENTS ------------------ */
-const Label = ({ text, optional }: { text: string; optional?: boolean }) => (
-    <Text style={styles.label}>
-        {text}
-        {!optional && <Text style={styles.required}> *</Text>}
-    </Text>
-);
+const Label = React.memo(function Label({
+    text,
+    optional,
+    theme,
+}: {
+    text: string;
+    optional?: boolean;
+    theme: ThemeType;
+}) {
+    return (
+        <Text style={[styles.label, { color: theme.text }]}>
+            {text}
+            {!optional && (
+                <Text style={{ color: theme.warning }}> *</Text>
+            )}
+        </Text>
+    )
+}
+)
 
-const Input = ({
+const Input = React.memo(function Input({
     value,
     onChange,
     keyboard = "default",
     max,
-    importantForAutofill,
-    autoComplete,
     disabled,
-    textContentType
+    theme,
 }: {
     value: string;
     onChange?: (v: string) => void;
     keyboard?: any;
     max?: number;
-    autoComplete: string;
-    importantForAutofill: string;
     disabled?: boolean;
-    textContentType: string
-}) => (
-    <TextInput
-        style={[styles.input, disabled && { backgroundColor: "#eeeeee" }]}
-        value={value}
-        editable={!disabled}
-        keyboardType={keyboard}
-        maxLength={max}
-        onChangeText={onChange}
-    />
-);
+    theme: ThemeType;
+}) {
+    const inputStyle = React.useMemo(
+        () => [
+            styles.input,
+            {
+                backgroundColor: disabled ? theme.border : theme.inputBg,
+                borderColor: theme.border,
+                color: theme.text,
+            },
+        ],
+        [theme, disabled]
+    );
 
-const PickerBox = ({
+    return (
+        <TextInput
+            style={inputStyle}
+            placeholderTextColor={theme.placeholder}
+            value={value}     // ⭐ IMPORTANT CHANGE
+            editable={!disabled}
+            keyboardType={keyboard}
+            maxLength={max}
+            onChangeText={onChange}
+        />
+    );
+});
+
+
+const PickerBox = React.memo(function PickerBox({
     value,
     onChange,
     items,
     disabled,
+    theme,
 }: {
     value: string;
     onChange: (v: string) => void;
     items: [string, string][];
     disabled?: boolean;
-}) => (
-    <View style={[styles.pickerWrapper, disabled && { opacity: 0.6 }]}>
-        <Picker selectedValue={value} onValueChange={onChange} enabled={!disabled}>
-            {items.map(([val, label]) => (
-                <Picker.Item key={val} label={label} value={val} />
-            ))}
-        </Picker>
-    </View>
-);
+    theme: ThemeType;
+}) {
+    return (
+        <View
+            style={[
+                styles.pickerWrapper,
+                {
+                    backgroundColor: theme.inputBg,
+                    borderColor: theme.border,
+                    opacity: disabled ? 0.6 : 1,
+                },
+            ]}
+        >
+            <Picker
+                selectedValue={value}
+                onValueChange={onChange}
+                enabled={!disabled}
+                dropdownIconColor={theme.text}
+                style={{ color: theme.text }}
+            >
+                {items.map(([val, label]) => (
+                    <Picker.Item
+                        key={`${val}-${label}`}
+                        label={label}
+                        value={val}
+                    //   color={theme.text}
+                    />
+                ))}
+            </Picker>
+        </View>
+    )
+})
+
 
 /* ------------------ STYLES ------------------ */
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: "#fff",
-        padding: 14,
-        borderRadius: 8,
+        padding: 16,
+        borderRadius: 14,
+        borderWidth: 1,
         elevation: 2,
     },
+
     stepTitle: {
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: "bold",
-        color: "#1b5e20",
-        marginBottom: 10,
+        marginBottom: 12,
     },
+
     label: {
         fontSize: 13,
-        color: "#333",
-        marginTop: 12,
-        marginBottom: 4,
+        marginTop: 14,
+        marginBottom: 6,
         fontWeight: "500",
     },
-    required: {
-        color: "#d32f2f",
-    },
+
     input: {
         borderWidth: 1,
-        borderColor: "#cfd8dc",
-        borderRadius: 6,
-        paddingHorizontal: 10,
+        borderRadius: 8,
+        paddingHorizontal: 12,
         paddingVertical: 10,
         fontSize: 14,
-        backgroundColor: "#f9f9f9",
     },
+
     pickerWrapper: {
         borderWidth: 1,
-        borderColor: "#cfd8dc",
-        borderRadius: 6,
-        backgroundColor: "#f9f9f9",
+        borderRadius: 8,
         overflow: "hidden",
     },
 });
+function updaFields(form: AddressForm) {
+    throw new Error("Function not implemented.");
+}
+

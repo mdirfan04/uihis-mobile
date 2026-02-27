@@ -1,10 +1,9 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import ComponentDetailsStep from '../../../../components/compDtls';
 import { SchemeFormProvider } from '../../../../components/context/SchemeFormContext';
-import ComponentDetailsStep from './compDtls';
-import LandAreaStep from './LandAreaStep';
-import LandLocationStep from './LandLocationStep';
-import ReviewStep from './ReviewStep';
+import LandAreaStep from '../../../../components/LandAreaStep';
+import LandLocationStep from '../../../../components/LandLocationStep';
+import ReviewStep from '../../../../components/ReviewStep';
 
 const Stack = createNativeStackNavigator();
 

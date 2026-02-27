@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import {
     Alert,
     Image,
+    InteractionManager,
+    Keyboard,
     Pressable,
     StyleSheet,
     Text,
@@ -14,6 +16,8 @@ import {
 import useFarmer from "../../../components/context/FarmerContext";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { api } from "@/components/serviceFolder/api";
+import { useTheme } from "@/components/serviceFolder/ThemeContext";
+import { MaterialIcons, Feather, Ionicons } from "@expo/vector-icons";
 
 const generateCaptcha = () => {
     const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -24,7 +28,6 @@ const generateCaptcha = () => {
     return result;
 };
 
-
 function FarmerLogin() {
 
     const [mfmb, setMfmb] = useState("");
@@ -34,6 +37,7 @@ function FarmerLogin() {
     const [sentotp, setSentOtp] = useState("");
     const [otpTimer, setOtpTimer] = useState(0);
     const [isResending, setIsResending] = useState(false);
+    const { mode, theme, toggleTheme } = useTheme();
 
     const [captcha, setCaptcha] = useState("");
     const [captchaInput, setCaptchaInput] = useState("");
@@ -57,7 +61,6 @@ function FarmerLogin() {
         return () => clearInterval(interval);
     }, [otpTimer]);
 
-
     const sendOtp = async () => {
         if (mobile.length !== 10) {
             setError("Enter valid mobile number");
@@ -67,7 +70,6 @@ function FarmerLogin() {
         setOtp("");
         setSentOtp("");
         setOtpSent(false);
-
 
         try {
             const res = await api.get(`/getotp?userid=${mobile}`);
@@ -89,33 +91,9 @@ function FarmerLogin() {
         }
     };
 
-
-    // const sendOtp = async () => {
-    //     if (mobile.length !== 10) {
-    //         setError("Enter valid mobile number");
-    //         return;
-    //     }
-
-    //     try {
-    //         const res = await api.get(`/getotp?userid=${mobile}`);
-    //         const otpFromApi = String(res.data).trim();
-
-    //         if (otpFromApi.length === 6) {
-    //             setSentOtp(otpFromApi)
-    //             setOtpSent(true);
-    //             setOtp(otpFromApi)
-    //             setError("");
-    //             Alert.alert("OTP sent successfully");
-    //         } else {
-    //             setError(otpFromApi || "Failed to send OTP");
-    //         }
-    //     } catch (err) {
-    //         setError("Network error");
-    //     }
-    // };
-
-
     const verifyOtp = async () => {
+        Keyboard.dismiss();
+        await new Promise(res => setTimeout(res, 50));
         if (otp.length !== 6) {
             setError("Enter valid OTP");
             return;
@@ -135,7 +113,7 @@ function FarmerLogin() {
             );
 
             const result = res.data;
-
+ 
             if (!Array.isArray(result) || result.length === 0) {
                 setError("No beneficiary data found");
                 updateFarmer({
@@ -151,7 +129,9 @@ function FarmerLogin() {
                     mobile_no: mobile,
                 });
             }
-
+            // InteractionManager.runAfterInteractions(() => {
+            //     router.push("/farmer/farmerHome");
+            // });
             router.replace("/farmer/farmerHome");
         } catch {
             setError("Failed to fetch beneficiary details");
@@ -163,133 +143,215 @@ function FarmerLogin() {
             <KeyboardAwareScrollView
                 enableOnAndroid
                 keyboardShouldPersistTaps="handled"
-                extraScrollHeight={80}
-                contentContainerStyle={styles.container}
+                // extraScrollHeight={20}
+                contentContainerStyle={[
+                    styles.container,
+                    { backgroundColor: theme.background },
+                ]}
+
             >
-                {/* Welcome */}
-                <Text style={styles.welcome}>WELCOME TO HARYANA</Text>
-
-                {/* Header */}
-                <View style={styles.header}>
-                    <Image
-                        source={require("../../../assets/images/loginlogo.png")}
-                        style={styles.logo}
-                    />
-                    <Text style={styles.headerText}>Farmer LOGIN</Text>
-                </View>
-
-                <View style={styles.divider} />
-
-                {/* MFMB No */}
-                <TextInput
-                    placeholder="Enter MFMB No (Optional)"
-                    keyboardType="number-pad"
-                    value={mfmb}
-                    onChangeText={setMfmb}
-                    style={styles.input}
-                />
-
-                {/* Mobile No */}
-                <TextInput
-                    placeholder="Enter Registered Mobile No"
-                    keyboardType="number-pad"
-                    maxLength={10}
-                    value={mobile}
-                    onChangeText={setMobile}
-                    style={styles.input}
-                />
-
-                {/* Warning */}
-                <Text style={styles.warning}>
-                    Change Mobile No, If shown no is not Valid. Before clicking GET OTP..
-                </Text>
-
-                {/* Get OTP */}
-                <Pressable
+                <View
                     style={[
-                        styles.primaryBtn,
-                        (otpSent && isResending) && { backgroundColor: "#9e9e9e" },
+                        styles.card,
+                        { backgroundColor: theme.surface, borderColor: theme.border }
                     ]}
-                    disabled={otpSent && isResending}
-                    onPress={sendOtp}
                 >
-                    <Text style={styles.btnText}>
-                        {otpSent && isResending
-                            ? `Resend OTP in ${otpTimer}s`
-                            : "Get OTP"}
+                    {/* Welcome */}
+                    <Text style={[styles.welcome, {
+                        color: theme.primary,
+                        fontSize: 22,
+                        fontWeight: "bold",
+                        letterSpacing: 1,
+                        textAlign: "center",
+                    }]}>WELCOME TO HARYANA</Text>
+
+                    {/* Header */}
+                    <View style={styles.header}>
+                        <MaterialIcons
+                            name="login"
+                            size={30}
+                            color={theme.primary}
+                            style={{ marginRight: 8 }}
+                        />
+
+                        <Text style={[styles.headerText, { color: theme.primary }]}>Farmer LOGIN</Text>
+                    </View>
+
+
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+
+                    {/* MFMB No */}
+                    <TextInput
+                        placeholder="Enter MFMB No (Optional)"
+                        placeholderTextColor={mode === "dark" ? "#a3b2c8" : "#6B7280"}
+                        keyboardType="number-pad"
+                        value={mfmb}
+                        onChangeText={setMfmb}
+                        style={{
+                            backgroundColor: theme.inputBg,
+                            color: theme.text,
+                            borderColor: theme.border,
+                            borderWidth: 1,
+                            borderRadius: 12,
+                            paddingHorizontal: 16,
+                            paddingVertical: 14,
+                            width: "100%",
+                            marginVertical: 6,
+                        }}
+                    />
+
+                    {/* Mobile No */}
+                    <TextInput
+                        placeholder="Enter Registered Mobile No"
+                        keyboardType="number-pad"
+                        placeholderTextColor={mode === "dark" ? "#a2b1c5" : "#6B7280"}
+                        maxLength={10}
+                        value={mobile}
+                        onChangeText={setMobile}
+                        style={{
+                            backgroundColor: theme.inputBg,
+                            color: theme.text,
+                            borderColor: theme.border,
+                            borderWidth: 1,
+                            borderRadius: 12,
+                            paddingHorizontal: 16,
+                            paddingVertical: 14,
+                            width: "100%",
+                            marginVertical: 6,
+                        }}
+                    />
+
+                    {/* Warning */}
+                    <Text style={[styles.warning, { color: theme.accent }]}>
+                        Change Mobile No, If shown no is not Valid. Before clicking GET OTP..
                     </Text>
-                </Pressable>
 
-
-                {/* OTP Input */}
-                <TextInput
-                    placeholder="Enter OTP"
-                    keyboardType="number-pad"
-                    value={otp}
-                    onChangeText={setOtp}
-                    style={styles.input}
-                />
-
-                {/* OTP Info */}
-                <Text style={styles.otpInfo}>
-                    OTP Valid For 10 Minutes. Wait for SMS OTP
-                </Text>
-                <Text style={styles.otpInfo}>
-                    {sentotp}
-                </Text>
-                {/* CAPTCHA */}
-                <View style={styles.captchaWrapper}>
-                    <Captcha value={captcha} />
-
+                    {/* Get OTP */}
                     <Pressable
-                        style={styles.reloadBtn}
+                        style={[
+                            styles.primaryBtn,
+                            { backgroundColor: theme.primary },
+                            (otpSent && isResending) && { backgroundColor: theme.border },
+                        ]}
+                        disabled={otpSent && isResending}
+                        onPress={sendOtp}
+                    >
+                        <Text style={styles.btnText}>
+                            {otpSent && isResending
+                                ? `Resend OTP in ${otpTimer}s`
+                                : "Get OTP"}
+                        </Text>
+                    </Pressable>
+
+                    {/* OTP Input */}
+                    <TextInput
+                        placeholder="Enter OTP"
+                        keyboardType="number-pad"
+                        placeholderTextColor={mode === "dark" ? "#94A3B8" : "#6B7280"}
+                        value={otp}
+                        onChangeText={setOtp}
+                        style={{
+                            backgroundColor: theme.inputBg,
+                            color: theme.text,
+                            borderColor: theme.border,
+                            borderWidth: 1,
+                            borderRadius: 12,
+                            paddingHorizontal: 16,
+                            paddingVertical: 14,
+                            width: "100%",
+                            marginVertical: 6,
+                        }}
+                    />
+
+                    {/* OTP Info */}
+                    <Text style={styles.otpInfo}>
+                        OTP Valid For 10 Minutes. Wait for SMS OTP
+                    </Text>
+                    <Text style={styles.otpInfo}>
+                        {sentotp}
+                    </Text>
+                    {/* CAPTCHA */}
+                    <View style={styles.captchaWrapper}>
+                        <Captcha value={captcha} />
+
+                        <Pressable
+                            style={[
+                                styles.reloadBtn,
+                                { backgroundColor: theme.inputBg, borderColor: theme.border, borderWidth: 1 }
+                            ]}
+
+                            onPress={() => {
+                                setCaptcha(generateCaptcha());
+                                setCaptchaInput("");
+                                setError("");
+                            }}
+                        >
+                            <Text style={styles.reloadText}>↻</Text>
+                        </Pressable>
+                    </View>
+
+                    <TextInput
+                        placeholder="Enter CAPTCHA"
+                        placeholderTextColor={mode === "dark" ? "#adbacc" : "#6B7280"}
+                        value={captchaInput}
+                        onChangeText={setCaptchaInput}
+                        style={{
+                            backgroundColor: theme.inputBg,
+                            color: theme.text,
+                            borderColor: theme.border,
+                            borderWidth: 1,
+                            borderRadius: 12,
+                            paddingHorizontal: 16,
+                            paddingVertical: 14,
+                            width: "100%",
+                            marginVertical: 6,
+                        }}
+                    />
+
+                    {/* Login Button */}
+                    <Pressable
+                        style={[
+                            styles.primaryBtn,
+                            { backgroundColor: theme.primary }
+                        ]}
                         onPress={() => {
-                            setCaptcha(generateCaptcha());
-                            setCaptchaInput("");
-                            setError("");
+                            // CAPTCHA check
+                            if (
+                                captchaInput.trim().toUpperCase() !==
+                                captcha.trim().toUpperCase()
+                            ) {
+                                setError("Invalid CAPTCHA");
+                                return;
+                            }
+
+                            verifyOtp()
                         }}
                     >
-                        <Text style={styles.reloadText}>↻</Text>
+                        <Text style={styles.btnText}>Login</Text>
                     </Pressable>
-                </View>
 
-                <TextInput
-                    placeholder="Enter CAPTCHA"
-                    value={captchaInput}
-                    onChangeText={setCaptchaInput}
-                    style={styles.input}
-                />
-
-                {/* Login Button */}
-                <Pressable
-                    style={styles.primaryBtn}
-                    onPress={() => {
-                        // CAPTCHA check
-                        if (
-                            captchaInput.trim().toUpperCase() !==
-                            captcha.trim().toUpperCase()
-                        ) {
-                            setError("Invalid CAPTCHA");
-                            return;
-                        }
-
-                        verifyOtp()
-                    }}
-                >
-                    <Text style={styles.btnText}>Login</Text>
-                </Pressable>
-
-                {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
+                    {error ? <Text style={[styles.errorText, { color: theme.warning }]}>{error}</Text> : null}
+                </View >
             </KeyboardAwareScrollView>
         </ScreenLayout>
+
     );
 }
 
 const styles = StyleSheet.create({
     container: {
+        flexGrow: 1,
         padding: 20,
-        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    card: {
+        width: "100%",
+        borderRadius: 16,
+        padding: 20,
+        borderWidth: 1,
+        marginBottom: 20,
     },
 
     welcome: {
@@ -300,27 +362,29 @@ const styles = StyleSheet.create({
     },
 
     header: {
+        justifyContent: "center",
         flexDirection: "row",
         alignItems: "center",
         marginBottom: 10,
     },
 
     logo: {
-        width: 40,
-        height: 40,
+        width: 50,
+        height: 50,
         marginRight: 8,
     },
 
     headerText: {
-        fontSize: 18,
-        fontWeight: "bold",
+        fontSize: 22,
+        fontWeight: "700",
+        letterSpacing: 1,
+        textAlign: "center",
     },
 
     divider: {
         width: "100%",
-        borderBottomWidth: 1,
-        borderBottomColor: "#999",
-        marginVertical: 10,
+        height: 1,
+        marginVertical: 15,
     },
 
     input: {
@@ -342,11 +406,10 @@ const styles = StyleSheet.create({
 
     primaryBtn: {
         width: "100%",
-        backgroundColor: "#2e7d32",
-        paddingVertical: 12,
-        borderRadius: 6,
+        paddingVertical: 14,
+        borderRadius: 12,
         alignItems: "center",
-        marginVertical: 8,
+        marginVertical: 10,
     },
 
     btnText: {
@@ -356,13 +419,14 @@ const styles = StyleSheet.create({
     },
 
     otpInfo: {
-        paddingBottom: 25,
+        textAlign: "center",
         fontSize: 12,
         color: "red",
         marginVertical: 6,
     },
 
     errorText: {
+        textAlign: "center",
         color: "red",
         fontSize: 13,
         marginTop: 6,
@@ -370,17 +434,19 @@ const styles = StyleSheet.create({
     captchaWrapper: {
         flexDirection: "row",
         alignItems: "center",
-        width: '100%',
-        height: 20,
-        marginVertical: 10,
+        justifyContent: "space-around",
+        width: "100%",
+        marginVertical: 12,
     },
 
     reloadBtn: {
         marginLeft: 10,
-        padding: 20,
-        backgroundColor: "#c8e6c9",
-        borderRadius: 6,
+        padding: 10,
+        borderRadius: 10,
+        justifyContent: "center",
+        alignItems: "center",
     },
+
 
     reloadText: {
         fontSize: 18,

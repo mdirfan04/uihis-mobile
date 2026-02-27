@@ -5,6 +5,7 @@ import { generateAcknowledgementPDF } from "@/utils/ackPdf";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
+    Alert,
     ScrollView,
     StyleSheet,
     Text,
@@ -12,8 +13,10 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import useSchemeForm from "../../../../components/context/SchemeFormContext";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useTheme } from "../../../../components/serviceFolder/ThemeContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+import useFarmer from "@/components/context/FarmerContext";
 
 const generateCaptcha = (length = 5) => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -31,15 +34,14 @@ export default function ApplicationAcknowledgement() {
     const [error, setError] = useState("");
     const [applicantTypeMap, setApplicantTypeMap] = useState<Record<string, string>>({});
     const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
-    const { form, updateForm } = useSchemeForm() || { form: {}, updateForm: () => { } };
-
-    if (!form) {
+    const { theme } = useTheme();
+    const { farmer, updateFarmer } = useFarmer();
+    if (!farmer) {
         return <Text>Loading...</Text>;
     }
 
-    const registrationId = form?.registrationId || "";
-    const applicantName = form?.applicant_name || "";
-    const dateTime = "25 Jan 2026 04:18:08";
+    const registrationId = farmer?.appl_reg_no || "";
+    const applicantName = farmer?.applicant_name || "";
 
     const [currentDateTime] = useState(new Date());
     const formatDate = (date: Date) => {
@@ -118,13 +120,14 @@ export default function ApplicationAcknowledgement() {
     }, []);
 
     const onFetch = async () => {
-        if (captchaInput.trim() !== captchaValue) {
+        // console.log(farmer.appl_reg_no)
+        if (captchaInput.trim().toLocaleUpperCase() !== captchaValue) {
             setError("Invalid captcha. Please try again.");
             refreshCaptcha();
             return;
         }
 
-        if (!form.registrationId || form.registrationId.length < 10) {
+        if (!farmer.appl_reg_no || farmer.appl_reg_no.length < 10) {
             setApiError("Please enter a valid Registration ID");
             return;
         }
@@ -134,7 +137,7 @@ export default function ApplicationAcknowledgement() {
             setApiError("");
 
             const res = await fetch(
-                `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getbeneficiarydetails_sch?kon=08&appl_reg_no=${form.registrationId}&year=25`
+                `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/getbeneficiarydetails_sch?kon=08&appl_reg_no=${farmer.appl_reg_no}&year=25`
             );
 
             const data = await res.json();
@@ -155,14 +158,14 @@ export default function ApplicationAcknowledgement() {
 
     const onPrintAcknowledgement = async () => {
         if (!ackData.length) {
-            alert("Please fetch acknowledgement first");
+            Alert.alert("Please fetch acknowledgement first");
             return;
         }
 
         const data = ackData[0];
-
+ 
         await generateAcknowledgementPDF({
-            registrationId: form.registrationId,
+            registrationId: farmer.appl_reg_no,
             applicantName: data.applicant_name,
             relationName: data.swdh_name,
             applicantType: applicantTypeMap[data.appl_type] || data.appl_type,
@@ -174,174 +177,234 @@ export default function ApplicationAcknowledgement() {
             landArea: data.land_area,
             surveyNo: data.survey_no,
             generatedOn: new Date().toLocaleString(),
+            caste: data.caste_name,
+            mobileNumber: data.mobile_no,
+            address: `${data.village_name}, ${data.tehsil_name}, ${data.district_name}, Haryana`,
         });
     };
 
     return (
-        <KeyboardAwareScrollView
-            enableOnAndroid
-            keyboardShouldPersistTaps="handled"
-            extraScrollHeight={80}
-            contentContainerStyle={[styles.container, { flexGrow: 1 }]}
-            showsVerticalScrollIndicator={false}
-        >
-            <Header />
-            {/* Title Bar */}
-            <View style={styles.titleBar}>
-                <Text style={styles.title}>
-                    Application Acknowledgement For Registration and Scheme Filing
-                </Text>
-            </View>
-
-            {/* Top Bar */}
-            <View style={styles.topBar}>
-                <Text style={styles.stateText}>State: Haryana</Text>
-
-                <View style={styles.centerInfo}>
-                    <Text style={styles.welcome}>WELCOME TO : {applicantName}</Text>
-                    <Text style={styles.regId}>Registration ID: {registrationId}</Text>
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+            <KeyboardAwareScrollView
+                enableOnAndroid
+                keyboardShouldPersistTaps="handled"
+                extraScrollHeight={30}
+                contentContainerStyle={[
+                    styles.container,
+                    { flexGrow: 1, backgroundColor: theme.background }
+                ]}
+                showsVerticalScrollIndicator={false}
+            >
+                <Header />
+                {/* Title Bar */}
+                <View
+                    style={[
+                        styles.titleBar,
+                        { backgroundColor: theme.primary }
+                    ]}
+                >
+                    <Text style={[styles.title, { color: theme.surface }]}>
+                        Application Acknowledgement For Registration and Scheme Filing
+                    </Text>
                 </View>
 
-                <Text style={styles.dateText}>
-                    Date: {formatDate(currentDateTime)} • {formatTime(currentDateTime)}
-                </Text>
-            </View>
-
-            {/* Card */}
-            <View style={styles.card}>
-                <Text style={styles.label}>
-                    Enter Your Application / Registration Number
-                </Text>
-
-                <TextInput
-                    value={form.registrationId}
-                    onChangeText={(text) => updateForm("registrationId", text)}
-
-                    placeholder="Enter Application Registration Number"
-                    autoCapitalize="characters"
-                    style={styles.input}
-                />
-
-                {/* CAPTCHA */}
-                <View style={styles.captchaBox}>
-                    <View style={styles.captchaHeader}>
-                        <Text style={styles.captchaTitle}>Captcha Verification</Text>
-                        <TouchableOpacity onPress={refreshCaptcha}>
-                            <Text style={styles.reload}>↻</Text>
-                        </TouchableOpacity>
+                {/* Top Bar */}
+                <View style={[styles.topBar, { backgroundColor: theme.headerBar }]}>
+                    <Text style={[styles.stateText, { color: theme.primary }]} >State: Haryana</Text>
+                    <View style={styles.centerInfo}>
+                        <Text style={[styles.welcome, { color: theme.primary }]}>WELCOME TO : {applicantName}</Text>
+                        <Text style={[styles.regId, { color: theme.primary }]} >Registration ID: {registrationId}</Text>
                     </View>
 
-                    <Captcha value={captchaValue} />
+                    <Text style={[styles.dateText, { color: theme.placeholder }]} >
+                        Date: {formatDate(currentDateTime)} • {formatTime(currentDateTime)}
+                    </Text>
+                </View>
+
+                {/* Card */}
+                <View
+                    style={[
+                        styles.card,
+                        {
+                            backgroundColor: theme.surface,
+                            borderColor: theme.border
+                        }
+                    ]}
+                >
+                    <Text style={[styles.label, { color: theme.text }]} >
+                        Enter Your Application / Registration Number
+                    </Text>
 
                     <TextInput
-                        placeholder="Enter captcha here..."
-                        value={captchaInput}
-                        onChangeText={setCaptchaInput}
-                        style={styles.input}
+                        value={farmer.appl_reg_no}
+                        onChangeText={(text: string) => updateFarmer({appl_reg_no: text})}
+                        placeholder="Enter Application Registration Number"
+                        autoCapitalize="characters"
+                        style={[
+                            styles.input,
+                            {
+                                backgroundColor: theme.inputBg,
+                                borderColor: theme.border,
+                                color: theme.text
+                            }
+                        ]}
+                        placeholderTextColor={theme.placeholder}
                     />
 
-                    {error ? <Text style={styles.error}>{error}</Text> : null}
-                </View>
-
-                {/* Buttons */}
-                <View style={styles.buttonRow}>
-                    <TouchableOpacity style={styles.primaryBtn} onPress={onFetch}>
-                        <Text style={styles.btnText}>Fetch Acknowledgement</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={styles.secondaryBtn}
-                        onPress={() => {
-                            updateForm("registrationId", "");
-                            setAckData([]);
-                            setCaptchaInput("");
-                            setError("");
-                        }}
-                    >
-                        <Text style={styles.secondaryText}>Clear</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.exitBtn}>
-                        <Text style={styles.exitText}>Exit</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            {loading && <Text>Fetching acknowledgement...</Text>}
-            {apiError ? <Text style={{ color: "red" }}>{apiError}</Text> : null}
-
-            {ackData.length > 0 && (
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Personal Details</Text>
-
-                    <InfoRow label="Name" value={ackData[0].applicant_name} />
-                    <InfoRow label="Relation Name" value={`S/O - ${ackData[0].swdh_name}`} />
-                    <InfoRow
-                        label="Applicant Type"
-                        value={applicantTypeMap[ackData[0].type_name] || ackData[0].type_name}
-                    />
-
-                    <InfoRow
-                        label="Applicant Category"
-                        value={categoryMap[ackData[0].category_code] || ackData[0].category_code}
-                    />
-                    <InfoRow label="Survey No" value={ackData[0].survey_no} />
-                    <InfoRow label="Land Area" value={ackData[0].land_area} />
-                </View>
-            )}
-
-
-            {/* Scheme Details */}
-            {ackData.length > 0 && (
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Scheme Details</Text>
-
-                    {ackData.map((item, index) => (
-                        <View key={index} style={styles.schemeCard}>
-                            <InfoRow label="Scheme" value={item.component_type_name} />
-                            <InfoRow label="Component" value={item.component_name} />
-                            <InfoRow label="Sub Component" value={item.sub_component_name} />
-                            <InfoRow label="Crop Name" value={item.crop_item_name} />
-                            <InfoRow label="Land Area Applied" value={item.land_area} />
+                    {/* CAPTCHA */}
+                    <View style={styles.captchaBox}>
+                        <View style={styles.captchaHeader}>
+                            <Text style={[styles.captchaTitle, { color: theme.text }]}>Captcha Verification</Text>
+                            <TouchableOpacity onPress={refreshCaptcha}>
+                                <Text style={styles.reload}>↻</Text>
+                            </TouchableOpacity>
                         </View>
-                    ))}
-                </View>
-            )}
 
-            <TouchableOpacity
-                style={[styles.printBtn, { marginTop: 16 }]}
-                onPress={onPrintAcknowledgement}
-            >
-                <Text style={styles.btnText}>Print / Download Acknowledgement</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-                style={[styles.exitBtn, { marginTop: 16 }]}
-                onPress={() => router.back()}
-            >
-                <Text style={styles.btnText}>Exit</Text>
-            </TouchableOpacity>
-            <Footer />
-        </KeyboardAwareScrollView>
+                        <Captcha value={captchaValue} />
+
+                        <TextInput
+                            placeholder="Enter captcha here..."
+                            value={captchaInput}
+                            onChangeText={setCaptchaInput}
+                            style={[
+                                styles.input,
+                                {
+                                    backgroundColor: theme.inputBg,
+                                    borderColor: theme.border,
+                                    color: theme.text,
+                                    marginTop: 10,
+                                }
+                            ]}
+                            placeholderTextColor={theme.placeholder}
+                        />
+
+                        {error ? <Text style={[styles.error, { color: theme.warning }]}>{error}</Text> : null}
+                    </View>
+
+                    {/* Buttons */}
+                    <View style={styles.buttonRow}>
+                        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: theme.primary }]} onPress={onFetch}>
+                            <Text style={[styles.btnText, { color: theme.inputBg }]}>Fetch Acknowledgement</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[
+                                styles.secondaryBtn,
+                                { backgroundColor: theme.placeholder, borderColor: theme.border }
+                            ]}
+                            onPress={() => {
+                                // updateFarmer({appl_reg_no: ""});
+                                setAckData([]);
+                                setCaptchaInput("");
+                                setError("");
+                            }}
+                        >
+                            <Text style={[styles.secondaryText, { color: theme.primary }]}>Clear</Text>
+                        </TouchableOpacity>
+                        {apiError ? <Text style={{ color: "red" }}>{apiError}</Text> : null}
+                        {/* <TouchableOpacity style={[styles.exitBtn, { backgroundColor: theme.warning }]}>
+                        <Text style={styles.exitText}>Exit</Text>
+                    </TouchableOpacity> */}
+                    </View>
+                </View>
+
+                {loading && <Text>Fetching acknowledgement...</Text>}
+                
+                {ackData.length > 0 && (
+                    <View
+                        style={[
+                            styles.section,
+                            { borderTopColor: theme.border }
+                        ]}
+                    >
+                        <Text style={[styles.sectionTitle, { color: theme.text }]} >Personal Details</Text>
+                        <InfoRow label="Name" value={ackData[0].applicant_name} />
+                        <InfoRow label="Relation Name" value={`S/O - ${ackData[0].swdh_name}`} />
+                        <InfoRow label="Applicant Type" value={applicantTypeMap[ackData[0].appl_type] || ackData[0].type_name} />
+                        <InfoRow label="Applicant Category" value={categoryMap[ackData[0].category_code] || ackData[0].category_code} />
+                        <InfoRow label="Survey No" value={ackData[0].survey_no} />
+                        <InfoRow label="Land Area" value={ackData[0].land_area} />
+                    </View>
+                )}
+
+                {/* Scheme Details */}
+                {ackData.length > 0 && (
+                    <View
+                        style={[
+                            styles.section,
+                            { borderTopColor: theme.border }
+                        ]}
+                    >
+                        <Text style={[styles.sectionTitle, { color: theme.text }]} >Scheme Details</Text>
+
+                        {ackData.map((item, index) => (
+                            <View
+                            key={index}
+                                style={[
+                                    styles.schemeCard,
+                                    {
+                                        backgroundColor: theme.surface,
+                                        borderColor: theme.border
+                                    }
+                                ]}
+                            >
+                                <InfoRow label="Scheme" value={item.component_type_name} />
+                                <InfoRow label="Component" value={item.component_name} />
+                                <InfoRow label="Sub Component" value={item.sub_component_name} />
+                                <InfoRow label="Crop Name" value={item.crop_item_name} />
+                                <InfoRow label="Land Area Applied" value={item.land_area} />
+                            </View>
+                        ))}
+                        <TouchableOpacity
+                            style={[styles.printBtn, { marginTop: 16, backgroundColor: theme.accent }]}
+                            onPress={onPrintAcknowledgement}
+                        >
+                            <Text style={[styles.btnText, { color: theme.headerBar }]}>Print / Download Acknowledgement</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                <TouchableOpacity
+                    style={[styles.exitBtn, { backgroundColor: theme.warning, marginBottom: 20, width: "70%", alignSelf: "center" }]}
+                    onPress={() => router.back()}
+                >
+                    <Text style={styles.btnText}>Exit</Text>
+                </TouchableOpacity>
+                <Footer />
+
+            </KeyboardAwareScrollView>
+        </SafeAreaView>
     );
 }
 
-const InfoRow = ({ label, value }: { label: string; value?: string }) => (
-    <View style={styles.row}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        <Text style={styles.rowValue}>{value || "-"}</Text>
-    </View>
-);
+const InfoRow = ({ label, value }: { label: string; value?: string }) => {
+    const { theme } = useTheme();
+
+    return (
+        <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: theme.placeholder }]}>
+                {label}
+            </Text>
+            <Text style={[styles.rowValue, { color: theme.text }]}>
+                {value || "-"}
+            </Text>
+        </View>
+    );
+};
+
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: "#f4f6f8",
+        // backgroundColor: "#f4f6f8",
+        paddingBottom: 0,
     },
 
     titleBar: {
-        backgroundColor: "#1b5e20",
         padding: 14,
+        borderRadius: 10,
+        margin: 10,
     },
     title: {
-        color: "#fff",
         fontSize: 16,
         fontWeight: "700",
         textAlign: "center",
@@ -349,7 +412,6 @@ const styles = StyleSheet.create({
     section: {
         margin: 16,
         borderTopWidth: 1,
-        borderTopColor: "#ddd",
         paddingTop: 12,
     },
     sectionTitle: {
@@ -364,7 +426,6 @@ const styles = StyleSheet.create({
     },
     rowLabel: {
         fontWeight: "600",
-        color: "#555",
         flex: 1,
     },
     rowValue: {
@@ -373,18 +434,17 @@ const styles = StyleSheet.create({
     },
     schemeCard: {
         borderWidth: 1,
-        borderColor: "#e0e0e0",
         borderRadius: 6,
         padding: 10,
         marginBottom: 10,
     },
     topBar: {
-        backgroundColor: "#e8f5e9",
         padding: 12,
+        margin: 10,
+        borderRadius: 6,
     },
     stateText: {
         fontWeight: "600",
-        color: "#1b5e20",
     },
     centerInfo: {
         marginVertical: 6,
@@ -394,16 +454,14 @@ const styles = StyleSheet.create({
     },
     regId: {
         fontWeight: "700",
-        color: "#2e7d32",
     },
     dateText: {
         fontSize: 12,
-        color: "#555",
         marginTop: 4,
     },
 
     card: {
-        backgroundColor: "#fff",
+        borderWidth: 1,
         margin: 12,
         padding: 12,
         borderRadius: 8,
@@ -415,12 +473,10 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
     inputDisabled: {
-        backgroundColor: "#eeeeee",
         borderWidth: 1,
         borderColor: "#ccc",
         borderRadius: 6,
         padding: 10,
-        color: "#000",
         marginBottom: 12,
     },
 
@@ -433,7 +489,6 @@ const styles = StyleSheet.create({
     },
     captchaPlaceholder: {
         height: 70,
-        backgroundColor: "#e0e0e0",
         borderRadius: 6,
         justifyContent: "center",
         alignItems: "center",
@@ -446,7 +501,6 @@ const styles = StyleSheet.create({
 
     input: {
         borderWidth: 1,
-        borderColor: "#ccc",
         borderRadius: 6,
         padding: 10,
     },
@@ -455,26 +509,22 @@ const styles = StyleSheet.create({
         marginTop: 16,
     },
     primaryBtn: {
-        backgroundColor: "#2e7d32",
         padding: 12,
         borderRadius: 6,
         marginBottom: 8,
     },
     printBtn: {
-        justifyContent: "center",
-        backgroundColor: "#292b7d",
-        width: "50%",
+        alignSelf: "center",
+        width: "75%",
         padding: 12,
         borderRadius: 6,
         marginBottom: 8,
     },
     btnText: {
-        color: "#fff",
         fontWeight: "700",
         textAlign: "center",
     },
     secondaryBtn: {
-        backgroundColor: "#eeeeee",
         padding: 12,
         borderRadius: 6,
         marginBottom: 8,
@@ -484,12 +534,10 @@ const styles = StyleSheet.create({
         fontWeight: "600",
     },
     exitBtn: {
-        backgroundColor: "#c62828",
         padding: 12,
         borderRadius: 6,
     },
     exitText: {
-        color: "#fff",
         textAlign: "center",
         fontWeight: "700",
     },
@@ -504,7 +552,6 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
     error: {
-        color: "#c62828",
         marginTop: 6,
         fontWeight: "600",
     },

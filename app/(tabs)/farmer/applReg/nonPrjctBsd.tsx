@@ -1,20 +1,23 @@
 import Acknowledgement from "@/components/Acknowledgement";
 import AddressInfo from "@/components/AddressInfo";
 import BankInfo from "@/components/BankInfo";
+import { useApplicationForm } from "@/components/context/ApplicationFormContext";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import LandDetails from "@/components/LandDetails";
+import MFMBModal from "@/components/MFMBModal";
 import PersonalInfo from "@/components/PersonalInfo";
 import PhotoUpload from "@/components/PhotoUpload";
 import Review from "@/components/Review";
+import { useTheme } from "@/components/serviceFolder/ThemeContext";
+import { ThemeType } from "@/theme/colors";
 import { router } from "expo-router";
-import { useRef, useState, useCallback } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, Alert } from "react-native";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useFarmer from "../../../../components/context/FarmerContext";
 import { buildRegistrationPayload } from "../../../../components/serviceFolder/registration.service";
-import { useMemo } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const steps = [
   "Personal Info",
@@ -29,68 +32,160 @@ const steps = [
 export default function NonProjectBased() {
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-  const personalRef = useRef<{ commit: () => void } | null>(null);
-  const addressRef = useRef<{ commit: () => void } | null>(null);
-  const bankRef = useRef<{ commit: () => void } | null>(null);
-  const landRef = useRef<{ commit: () => void } | null>(null);
-  const photoRef = useRef<{ commit: () => void } | null>(null);
-
-  // console.log("NonProjectBased rendered");
   const { farmer, updateFarmer } = useFarmer();
-  const [stepValid, setStepValid] = useState<boolean[]>(
-    Array(steps.length).fill(false)
+  const { theme } = useTheme();
+
+  console.log("NonProjectBased rendered");
+  const { form, updateFields } = useApplicationForm();
+  const [stepValid, setStepValid] = useState<Record<number, boolean>>({});
+  const [showMfmbModal, setShowMfmbModal] = useState(
+    !form.uniqueid2 && !form.scheme_nonmfmb
   );
 
-  const personalInitial = useMemo(() => ({
-    applicantType: farmer.appl_type,
-    applicantCategory: farmer.category_code,
-    socialStatus: farmer.caste_code,
-    applicantName: farmer.applicant_name,
-    localName: farmer.name_in_local_language,
-    relationType: farmer.so_wo_do_ho,
-    relationName: farmer.swdh_name,
-    qualification: farmer.qualification_code,
-    gender: farmer.gender,
-    age: farmer.applicant_age ? String(farmer.applicant_age) : "",
-    email: farmer.email_id,
-    income: farmer.income,
-    aadhaar: farmer.aadhaar_no,
-    rationCard: farmer.ration_no,
-    voterId: farmer.ellection_no,
-    kisanCard: farmer.kissan_card_no,
-    pan: farmer.pan_card_no,
-    mfmb: farmer.mfmb,
-    ppp: farmer.uniqueid1,
-  }), [currentStep === 0]);
+  const personalInitial = useMemo(() => {
+    return {
+      applicantType: form.appl_type,
+      applicantCategory: form.category_code,
+      socialStatus: form.caste_code,
+      applicantName: form.applicant_name,
+      localName: form.name_in_local_language,
+      relationType: form.so_wo_do_ho,
+      relationName: form.swdh_name,
+      qualification: form.qualification_code,
+      gender: form.gender,
+      age: form.applicant_age ? String(form.applicant_age) : "",
+      email: form.email_id,
+      income: form.income,
+      aadhaar: form.aadhaar_no,
+      rationCard: form.ration_no,
+      voterId: form.ellection_no,
+      kisanCard: form.kissan_card_no,
+      pan: form.pan_card_no,
+      ppp: form.uniqueid1,
+    };
+  }, [
+    form.appl_type,
+    form.category_code,
+    form.caste_code,
+    form.applicant_name,
+    form.name_in_local_language,
+    form.so_wo_do_ho,
+    form.swdh_name,
+    form.qualification_code,
+    form.gender,
+    form.applicant_age,
+    form.email_id,
+    form.income,
+    form.aadhaar_no,
+    form.ration_no,
+    form.ellection_no,
+    form.kissan_card_no,
+    form.pan_card_no,
+    form.uniqueid1,
+  ]);
+
+  const addressInitial = useMemo(() => {
+    return {
+      state: "08",
+      district: form.district_code ?? "",
+      block: form.mandal_code ?? "",
+      panchayat: form.panchayat_code ?? "",
+      village: form.village_code ?? "",
+      habitation: form.habitation_code ?? "",
+      houseNo: form.h_no ?? "",
+      streetLocation: form.street_location ?? "",
+      pinCode: form.pin_code ?? "",
+      mobile: farmer.mobile_no ?? "",
+    };
+  }, [
+    form.district_code,
+    form.mandal_code,
+    form.panchayat_code,
+    form.village_code,
+    form.habitation_code,
+    form.h_no,
+    form.street_location,
+    form.pin_code,
+    farmer.mobile_no
+  ]);
 
   const memoizedLandValue = useMemo(() => ({
-    totalLandArea: farmer.land_area_own,
-    landSurveyNo: farmer.survey_no,
-    district: farmer.district_code,
-    block: farmer.mandal_code,
-    panchayat: farmer.panchayat_code,
-    village: farmer.village_code,
-    habitation: farmer.habitation_code,
+    spillOverTransactions: form.spillOverTransactions || false,
+    specialApplicationType: form.specialApplicationType || false,
+    financialYear: form.year_main || "2025-26",
+    year_code: form.year_code || "",
+    department: form.department_code || "01",
+    totalLandArea: form.land_area_own || "",
+    landSurveyNo: form.survey_no || "",
+    district: form.ll_district_code || "",
+    block: form.ll_mandal_code || "",
+    panchayat: form.ll_panchayat_code || "",
+    village: form.ll_village_code || "",
+    habitation: form.ll_habitation_code || "",
     sameAsAboveAddress: false,
-  }), [farmer.land_area_own, farmer.survey_no, farmer.district_code, farmer.mandal_code, farmer.panchayat_code, farmer.village_code, farmer.street_location]);
+  }), [
+    form.year_main,
+    form.year_code,
+    form.department_code,
+    form.land_area_own,
+    form.survey_no,
+    form.ll_district_code,
+    form.ll_mandal_code,
+    form.ll_panchayat_code,
+    form.ll_village_code,
+    form.ll_habitation_code
+  ]);
 
+  const landAddressInfo = useMemo(() => ({
+    district: form.district_name,
+    district_code: form.district_code,
+    mandal: form.mandal_name,
+    mandal_code: form.mandal_code,
+    panchayat: form.panchayat_name,
+    panchayat_code: form.panchayat_code,
+    village: form.village_name,
+    village_code: form.village_code,
+    habitation: form.habitation_name,
+    habitation_code: form.habitation_code,
+  }), [
+    form.district_name,
+    form.district_code,
+    form.mandal_name,
+    form.mandal_code,
+    form.panchayat_name,
+    form.panchayat_code,
+    form.village_name,
+    form.village_code,
+    form.habitation_name,
+    form.habitation_code,
+  ]);
+
+  const stepRefs = {
+    0: useRef<{ commit: () => void }>(null),
+    1: useRef<{ commit: () => void }>(null),
+    2: useRef<{ commit: () => void }>(null),
+    3: useRef<{ commit: () => void }>(null),
+    4: useRef<{ commit: () => void }>(null),
+  };
   // Pass memoizedLandValue to the prop instead
   const handleValidityChange = useCallback((index: number, valid: boolean) => {
     setStepValid(prev => {
-      if (prev[index] === valid) return prev; // Avoid unnecessary re-renders
-      const copy = [...prev];
-      copy[index] = valid;
-      return copy;
+      if (prev[index] === valid) return prev; // Stop redundant re-renders
+      return { ...prev, [index]: valid };
     });
   }, []);
 
-
   const submitApplication = async () => {
     if (loading) return;
+
+    const payload = buildRegistrationPayload(form);
+    if (!payload) {
+      Alert.alert("Validation Error", "Please complete all required fields.");
+      return;
+    }
+
     setLoading(true);
-    const payload = buildRegistrationPayload(farmer);
-    if (!payload) return;
-    console.log("POST PAYLOAD:", payload);
+
     try {
       const response = await fetch(
         `https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis/AddBeneficiary?kon=08`,
@@ -101,258 +196,304 @@ export default function NonProjectBased() {
         }
       );
 
-      if (response.ok) {
-        setCurrentStep(6);
-      } else {
-        Alert.alert("Error", "Server responded with an error. Please try again.");
+      const responseText = await response.text();
+      console.log("Payload: ", payload);
+      console.log(response)
+
+      if ( !responseText || responseText === "0") {
+        Alert.alert("Error", "User already exists or invalid data. Please check your details and try again.");
+        return;
       }
+      else {
+        Alert.alert("Success", `Application registered successfully! Your registration number is ${responseText}. Please note it down for future reference.`);
+        updateFields({ appl_reg_no: responseText });
+        updateFarmer({ appl_reg_no: responseText });
+      }
+      setCurrentStep(6);
+
     } catch (error) {
-      console.error("POST FAILED:", error);
       Alert.alert("Network Error", "Please check your internet connection.");
+    } finally {
+      setLoading(false);
     }
-    finally {
-      setLoading(false)
-    }
-  }
+  };
+
+  const handlePersonalValidity = useCallback(
+    (v: boolean) => handleValidityChange(0, v),
+    [handleValidityChange]
+  );
+
+  const handleAddressValidity = useCallback(
+    (v: boolean) => handleValidityChange(1, v),
+    [handleValidityChange]
+  );
+  const handleBankValidity = useCallback(
+    (v: boolean) => handleValidityChange(2, v),
+    [handleValidityChange]
+  );
+  const handleLandValidity = useCallback(
+    (v: boolean) => handleValidityChange(3, v),
+    [handleValidityChange]
+  );
+  const handlePhotoValidity = useCallback(
+    (v: boolean) => handleValidityChange(4, true),
+    [handleValidityChange]
+  );
 
   const goNext = () => {
-    if (currentStep === 0 && personalRef.current) personalRef.current?.commit();
-    if (currentStep === 1 && addressRef.current) addressRef.current?.commit();
-    if (currentStep === 2 && bankRef.current) bankRef.current?.commit();
-    if (currentStep === 3 && landRef.current) landRef.current?.commit();
-    if (currentStep === 4 && photoRef.current) photoRef.current?.commit();
+    if (!stepValid[currentStep]) return;
+
+    // Commit the data of the current step to the global store
+    const currentRef = stepRefs[currentStep as keyof typeof stepRefs];
+    if (currentRef?.current) {
+      currentRef.current.commit();
+    }
 
     setCurrentStep(s => Math.min(s + 1, steps.length - 1));
   };
 
   const goBack = () => setCurrentStep(s => Math.max(s - 1, 0));
-  return (
-    <KeyboardAwareScrollView
-      enableOnAndroid
-      keyboardShouldPersistTaps="handled"
-      extraScrollHeight={80}
-      contentContainerStyle={styles.safeArea}
-    >
-      <Header />
 
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>
-          Application Registration – Non Project Based
-        </Text>
+  const renderStep = () => {
+    switch (currentStep) {
+      case 0:
+        return <PersonalInfo
+          initialValue={personalInitial}
+          ref={stepRefs[0]}
+          onValidityChange={handlePersonalValidity}
+        />;
 
-        {/* Stepper */}
-        <Stepper
-          steps={steps}
-          currentStep={currentStep}
-          stepValid={stepValid}
-          onStepPress={(i) => {
-            // if (i <= currentStep || stepValid[i - 1]) 
-            setCurrentStep(i);
-          }}
+      case 1:
+        return <AddressInfo
+          ref={stepRefs[1]}
+          initialValue={addressInitial}
+          onValidityChange={handleAddressValidity}
         />
 
-        {/* Step Content */}
-        {currentStep === 0 && (
-          <PersonalInfo
-            ref={personalRef}
-            initialValue={personalInitial}
-            onValidityChange={(v) => handleValidityChange(0, v)}
-          />
-        )}
-
-        {currentStep === 1 && <AddressInfo
-          ref={addressRef}
-          initialValue={{
-            district: farmer.district_code,
-            block: farmer.mandal_code,
-            panchayat: farmer.panchayat_code,
-            village: farmer.village_code,
-            habitation: farmer.habitation_code,
-            houseNo: farmer.h_no,
-            streetLocation: farmer.street_location,
-            pinCode: farmer.pin_code,
-          }}
-          onChange={(d) => {
-            updateFarmer({
-              state_code: d.state,
-              state_name: d.state,
-              district_code: d.district,
-              district_name: d.district,
-              mandal_code: d.block,
-              mandal_name: d.block,
-              panchayat_code: d.panchayat,
-              panchayat_name: d.panchayat,
-              habitation_code: d.habitation,
-              habitation_name: d.habitation,
-              village_code: d.village,
-              village_name: d.village,
-              street_location: d.streetLocation,
-              h_no: d.houseNo,
-              pin_code: d.pinCode,
-            });
-          }}
-          onValidityChange={(v) =>
-            handleValidityChange(1, v)
-          }
-        />}
-
-        {currentStep === 2 && <BankInfo
-          ref={bankRef}
-          onChange={(d, v) => {
-            updateFarmer({
-              bank_code: d.bankName,
-              branch_code: d.branchName,
-              branch_ECS_code: d.ifsc,
-              account_no: d.accountNo,
-            });
-          }}
-          onValidityChange={(v) => handleValidityChange(2, v)}
+      case 2:
+        return <BankInfo
+          ref={stepRefs[2]}
+          onValidityChange={handleBankValidity}
         />
-        }
-        {currentStep === 3 && <LandDetails
-          ref={landRef}
-          value={memoizedLandValue}
-          addressInfo={{
-            district: farmer.district_name,
-            mandal: farmer.mandal_name,
-            panchayat: farmer.panchayat_name,
-            village: farmer.village_name,
-            habitation: farmer.habitation_name,
-          }}
-          onChange={(d, valid) => {
-            updateFarmer({
-              land_area_own: d.totalLandArea,
-              survey_no: d.landSurveyNo,
-              ll_district_code: d.district,
-              ll_mandal_code: d.block,
-              ll_panchayat_code: d.panchayat,
-              ll_village_code: d.village,
-              ll_habitation_code: d.habitation ?? "",
-            });
 
-            setStepValid(s => {
-              const c = [...s];
-              c[3] = valid;
-              return c;
-            });
-          }}
-          onValidityChange={(v) => handleValidityChange(3, v)}
-        />}
+      case 3:
+        return <LandDetails
+          ref={stepRefs[3]}
+          initialValue={{ ...memoizedLandValue, sameAsAboveAddress: form.sameAsAboveAddress || false }}
+          addressInfo={landAddressInfo}
+          onValidityChange={handleLandValidity}
+        />
 
-        {currentStep === 4 && (
-          <PhotoUpload
-            ref={photoRef}
-            value={farmer.photo}
-            onValidityChange={(v) => handleValidityChange(4, v)} // Add this!
-            onChange={(d) => updateFarmer({ photo: d })}
-            onBack={goBack}
-            onNext={goNext}
-          />
-        )}
+      case 4:
+        return <PhotoUpload
+          ref={stepRefs[4]}
+          onValidityChange={handlePhotoValidity}
+        />
 
-        {currentStep === 5 && <Review
+      case 5:
+        return <Review
           onEdit={setCurrentStep}
           onBack={goBack}
-          onSubmit={() => {
-            console.log("FINAL PAYLOAD:", farmer);
-            submitApplication();
-          }}
+          onSubmit={() => submitApplication()}
           isSubmitting={loading}
-        />}
+        />
 
-        {currentStep == 6 && <Acknowledgement
-          onExit={() => router.replace("/farmer/farmerHome")}
-          onApply={() => router.push("/(tabs)/farmer/schemeFiling/SchemeFilingHome")}
-        />}
+      case 6:
+        return (
+          <Acknowledgement
+            onExit={() => router.replace("/farmer/farmerHome")}
+            onApply={() => router.push("/(tabs)/farmer/schemeFiling/StepForm")}
+          />
+        );
 
-
-        {/* FOOTER BUTTONS (Angular form-actions) */}
-        <View style={styles.actions}>
-          {currentStep > 0 && (
-            <Pressable style={styles.backBtn} onPress={goBack}>
-              <Text>Back</Text>
-            </Pressable>
-          )}
-          {currentStep < steps.length - 1 && (
-            <Pressable
-              style={[
-                styles.nextBtn,
-                !stepValid[currentStep] && styles.disabledBtn,
-              ]}
-              disabled={!stepValid[currentStep]}
-              onPress={goNext}
-            >
-              <Text>Next</Text>
-            </Pressable>
-          )}
-        </View>
-      </ScrollView>
-
-      <Footer />
-    </KeyboardAwareScrollView>
-  );
-}
-
-
-function Stepper({
-  currentStep,
-  steps,
-  stepValid,
-  onStepPress,
-}: {
-  steps: string[];
-  currentStep: number;
-  stepValid: boolean[];
-  onStepPress: (index: number) => void;
-}) {
-  if (!Array.isArray(stepValid)) return null;
+      default:
+        return null;
+    }
+  };
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View style={{ flexDirection: "row", marginBottom: 12 }}>
-        {steps.map((label, index) => {
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
 
-          return (
-            <Pressable
-              key={index}
-              onPress={() => onStepPress(index)}
-              style={{ alignItems: "center", marginRight: 18, opacity: 1 }}
-            >
-              <View
-                style={[
-                  styles.circle,
-                  index === currentStep && styles.activeCircle,
-                  stepValid[index] && styles.doneCircle,
+      <KeyboardAwareScrollView
+        enableOnAndroid
+        keyboardShouldPersistTaps="handled"
+        extraScrollHeight={20}
+        enableAutomaticScroll={false}
+        keyboardOpeningTime={0}
+        contentContainerStyle={[
+          // styles.safeArea,
+          { backgroundColor: theme.background, flexGrow: 1 },
+        ]}
+      >
+        {showMfmbModal && (
+          <MFMBModal
+            onComplete={() => {
+              setShowMfmbModal(false);
+            }}
+          />
+        )}
+        <Header />
+        <View style={styles.container}>
+          <Text style={[styles.title, { color: theme.primary, backgroundColor: theme.surface }]}>
+            Application Registration – Non Project Based
+          </Text>
+
+          {/* Stepper */}
+          <Stepper
+            steps={steps}
+            currentStep={currentStep}
+            stepValid={stepValid}
+            onStepPress={(i) => {
+              if (i <= currentStep) {
+                setCurrentStep(i);
+              }
+              else if (i === currentStep + 1 && stepValid[currentStep]) {
+                goNext();
+              }
+            }}
+            theme={theme}
+          />
+
+          <View style={{ flex: 1 }}>{renderStep()}</View>
+
+          {/* FOOTER BUTTONS (Angular form-actions) */}
+          <View style={styles.actions}>
+            {currentStep > 0 && (
+              <Pressable
+                onPress={goBack}
+                style={({ pressed }) => [
+                  styles.backBtn,
+                  {
+                    backgroundColor: theme.inputBg,
+                    borderColor: theme.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
                 ]}
               >
-                <Text style={styles.circleText}>{index + 1}</Text>
-              </View>
-              <Text style={styles.stepLabel}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
+                <Text style={[styles.backText, { color: theme.text }]}>
+                  Back
+                </Text>
+              </Pressable>
+            )}
+
+            {currentStep < steps.length - 1 && (
+              <Pressable
+                disabled={!stepValid[currentStep]}
+                onPress={goNext}
+                style={({ pressed }) => [
+                  styles.nextBtn,
+                  {
+                    backgroundColor: stepValid[currentStep]
+                      ? theme.primary
+                      : theme.border,
+                    opacity: pressed && stepValid[currentStep] ? 0.9 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.nextText,
+                    {
+                      color: stepValid[currentStep]
+                        ? "#fff"
+                        : theme.text,
+                    },
+                  ]}
+                >
+                  Next
+                </Text>
+              </Pressable>
+            )}
+          </View>
+          <Footer />
+        </View>
+
+      </KeyboardAwareScrollView>
+
+    </SafeAreaView>
   );
 }
+
+const Stepper = React.memo(
+  function Stepper({
+    currentStep,
+    steps,
+    stepValid,
+    onStepPress,
+    theme
+  }: {
+    steps: string[];
+    currentStep: number;
+    stepValid: Record<number, boolean>;
+    onStepPress: (index: number) => void;
+    theme: ThemeType;
+  }) {
+    if (!Array.isArray(stepValid)) return null;
+
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={{ flexDirection: "row", marginBottom: 12 }}>
+          {steps.map((label, index) => {
+
+            return (
+              <Pressable
+                key={index}
+                onPress={() => onStepPress(index)}
+                style={{ alignItems: "center", marginRight: 18, opacity: 1 }}
+              >
+                <View
+                  style={[
+                    styles.circle,
+                    {
+                      backgroundColor: theme.inputBg,
+                      borderWidth: 1,
+                      borderColor: theme.border,
+                    },
+                    index === currentStep && { backgroundColor: theme.primary },
+                    stepValid[index] && { backgroundColor: theme.primary },
+                  ]}
+                >
+                  <Text style={[
+                    styles.circleText,
+                    {
+                      color:
+                        index === currentStep || stepValid[index]
+                          ? "#fff"
+                          : theme.text,
+                    },
+                  ]}>{index + 1}</Text>
+                </View>
+                <Text style={[styles.stepLabel, { color: theme.text }]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    );
+  }
+);
+
 
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f4f6f5" },
+  safeArea: { flex: 1 },
   container: { padding: 12 },
-
   disabledBtn: {
 
   },
   title: {
+    borderColor: "#c8e6c9",
+    padding: 12,
+    borderWidth: 3,
+    borderRadius: 10,
+    textAlign: "center",
     fontSize: 16,
     fontWeight: "bold",
-    color: "#1b5e20",
     marginBottom: 10,
   },
 
   doneCircle: {
-    backgroundColor: "#388e3c",
+    // backgroundColor: "#388e3c",
   },
 
 
@@ -370,13 +511,13 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#cfd8dc",
+    // backgroundColor: "#cfd8dc",
     justifyContent: "center",
     alignItems: "center",
   },
 
   activeCircle: {
-    backgroundColor: "#2f6f4e",
+    // backgroundColor: "#2f6f4e",
   },
 
   circleText: {
@@ -388,7 +529,7 @@ const styles = StyleSheet.create({
   stepLabel: {
     fontSize: 12,
     marginTop: 4,
-    color: "#666",
+    // color: "#666",
   },
 
   activeLabel: {
@@ -397,8 +538,8 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#fff",
     padding: 14,
+    borderWidth: 1,
     borderRadius: 8,
     elevation: 2,
   },
@@ -407,44 +548,51 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "bold",
     marginBottom: 10,
-    color: "#1b5e20",
   },
 
   label: {
     fontSize: 13,
     marginTop: 10,
-    color: "#333",
   },
 
   fakeInput: {
     borderWidth: 1,
-    borderColor: "#ccc",
     borderRadius: 6,
     padding: 10,
     marginTop: 4,
-    backgroundColor: "#f9f9f9",
-    color: "#777",
   },
 
   actions: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 16,
+    marginTop: 20,
+    marginBottom: 20,
   },
 
   backBtn: {
-    backgroundColor: "#9e9e9e",
-    padding: 12,
-    borderRadius: 6,
     flex: 1,
-    marginRight: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginRight: 10,
+    borderWidth: 1,
   },
 
   nextBtn: {
-    backgroundColor: "#2f6f4e",
-    padding: 12,
-    borderRadius: 6,
     flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+
+  backText: {
+    fontWeight: "600",
+    fontSize: 15,
+  },
+
+  nextText: {
+    fontWeight: "bold",
+    fontSize: 15,
   },
 
   btnText: {

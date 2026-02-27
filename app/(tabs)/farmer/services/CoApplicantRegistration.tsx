@@ -18,16 +18,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useTheme } from "@/components/serviceFolder/ThemeContext";
+import { api } from "@/components/serviceFolder/api";
 
-const API = axios.create({
-    baseURL: "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis",
-});
+// const API = axios.create({
+//     baseURL: "https://hortnet.hortharyana.gov.in/UIHortHar-API/api/UIHis",
+// });
 
 export default function CoApplicantRegistration() {
     const { farmer } = useFarmer();
 
     const [loading, setLoading] = useState(false);
     const [image, setImage] = useState<any>(null);
+    const { theme } = useTheme();
 
     const [form, setForm] = useState<any>({
         appl_reg_no: "",
@@ -60,6 +63,10 @@ export default function CoApplicantRegistration() {
 
     /* ---------------- INITIAL LOAD ---------------- */
     useEffect(() => {
+        if (!farmer.mobile_no) {
+            Alert.alert("Error", "Farmer mobile number not found");
+            return;
+        }
         loadByMobile();
     }, []);
 
@@ -67,7 +74,7 @@ export default function CoApplicantRegistration() {
         try {
             // console.log(farmer.mobile_no)
             setLoading(true);
-            const res = await API.get("/getbeneficiarydetailsmob", {
+            const res = await api.get("/getbeneficiarydetailsmob", {
                 params: {
                     kon: "08",
                     mobileno: farmer.mobile_no,
@@ -91,7 +98,7 @@ export default function CoApplicantRegistration() {
         if (!form.appl_reg_no) return;
         try {
             setLoading(true);
-            const res = await API.get(`/getbeneficiarydetails?kon=08&appl_reg_no=${form.appl_reg_no}&year=25`);
+            const res = await api.get(`/getbeneficiarydetails?kon=08&appl_reg_no=${form.appl_reg_no}&year=25`);
 
             const d = res.data;
             // console.log(d[0])
@@ -119,56 +126,56 @@ export default function CoApplicantRegistration() {
 
     /* ---------------- BANK CASCADE ---------------- */
     const loadStates = async () => {
-        const res = await API.get("/GetStates", { params: { kon: "08" } });
+        const res = await api.get("/GetStates", { params: { kon: "08" } });
         setStates(res.data || []);
     };
 
     const loadDistricts = async (state: string) => {
-        const res = await API.get("/getDistricts", {
+        const res = await api.get("/getDistricts", {
             params: { kon: "08", state_code: state },
         });
         setDistricts(res.data || []);
     };
 
     const loadBanks = async () => {
-        const res = await API.get("/getBanks", { params: { kon: "08" } });
+        const res = await api.get("/getBanks", { params: { kon: "08" } });
         setBanks(res.data || []);
     };
 
     const loadBranches = async (district: string, bank: string) => {
-        const res = await API.get("/getBranches", {
-            params: { kon: "08", district, bank_code: bank },
+        const res = await api.get("/getBranches", {
+            params: { kon: "08", district: district, bank_code: bank },
         });
         setBranches(res.data || []);
     };
 
-    const loadIFSC = async () => {
-        try {
-            const res = await API.get("/getIFSCcodes", {
-                params: {
-                    kon: "08",
-                    bank_code: form.bank_code,
-                    branch_code: form.branch_code,
-                    state_code: form.bank_state,
-                    district_code: form.bank_district,
-                },
-                responseType: "text", // 🔥 IMPORTANT
-            });
+    // const loadIFSC = async () => {
+    //     try {
+    //         const res = await api.get("/getIFSCcodes", {
+    //             params: {
+    //                 kon: "08",
+    //                 bank_code: form.bank_code,
+    //                 branch_code: form.branch_code,
+    //                 state_code: form.bank_state,
+    //                 district_code: form.bank_district,
+    //             },
+    //             responseType: "text", // 🔥 IMPORTANT
+    //         });
 
-            console.log("RAW IFSC RESPONSE:", res.data);
+    //         console.log("RAW IFSC RESPONSE:", res.data);
 
-            // backend returns plain text IFSC
-            const ifsc = String(res.data).trim();
+    //         // backend returns plain text IFSC
+    //         const ifsc = String(res.data).trim();
 
-            setForm((p: any) => ({
-                ...p,
-                ifsc,
-            }));
-        } catch (err) {
-            console.log("IFSC ERROR:", err);
-            setForm((p: any) => ({ ...p, ifsc: "" }));
-        }
-    };
+    //         setForm((p: any) => ({
+    //             ...p,
+    //             ifsc,
+    //         }));
+    //     } catch (err) {
+    //         console.log("IFSC ERROR:", err);
+    //         setForm((p: any) => ({ ...p, ifsc: "" }));
+    //     }
+    // };
 
     /* ---------------- IMAGE ---------------- */
     const pickImage = async () => {
@@ -186,7 +193,7 @@ export default function CoApplicantRegistration() {
         district_code: string
     ) => {
         try {
-            const res = await API.get("/getIFSCcodes", {
+            const res = await api.get("/getIFSCcodes", {
                 params: {
                     kon: "08",
                     bank_code,
@@ -262,7 +269,7 @@ export default function CoApplicantRegistration() {
         try {
             setLoading(true);
 
-            await API.post(
+            await api.post(
                 "/AddBenLanddetailsWithPhoto",
                 fd,
                 { params: { kon: "08" } }
@@ -294,59 +301,173 @@ export default function CoApplicantRegistration() {
     if (loading) return <ActivityIndicator size="large" />;
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
             <KeyboardAwareScrollView
                 enableOnAndroid
                 keyboardShouldPersistTaps="handled"
                 extraScrollHeight={80}
-                contentContainerStyle={[styles.container, { flexGrow: 1 }]}
+                contentContainerStyle={[
+                    styles.container,
+                    { flexGrow: 1, backgroundColor: theme.background }
+                ]}
                 showsVerticalScrollIndicator={false}
             >
                 <Header />
-                <Text style={styles.title}>Co-Applicant & Multiple Owner Registration</Text>
+                <Text style={[styles.title, { color: theme.text }]}>Co-Applicant & Multiple Owner Registration</Text>
 
-                <TextInput style={styles.input} value={form.appl_reg_no} editable={false} />
-                <TouchableOpacity style={styles.btn} onPress={fetchDetails}>
-                    <Text style={styles.btnTxt}>Fetch Details</Text>
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholderTextColor={theme.placeholder} value={form.appl_reg_no} editable={false} />
+                <TouchableOpacity style={[
+                    styles.btn,
+                    { backgroundColor: theme.primary }
+                ]} onPress={fetchDetails}>
+                    <Text style={[styles.btnTxt, { color: theme.surface }]}>Fetch Details</Text>
                 </TouchableOpacity>
 
                 <Label text={"Applicant name"} />
-                <TextInput style={styles.input} value={form.applicant_name} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholder="Applicant name"
+                    placeholderTextColor={theme.placeholder} value={form.applicant_name} editable={false} />
                 <Label text={"Survey number"} />
-                <TextInput style={styles.input} value={form.survey_no} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholderTextColor={theme.placeholder} value={form.survey_no} editable={false} />
                 <Label text={"Land extent"} />
-                <TextInput style={styles.input} value={form.land_extent} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholder="Land extent"
+                    placeholderTextColor={theme.placeholder} value={form.land_extent} editable={false} />
                 <Label text={"State"} />
-                <TextInput style={styles.input} value={form.ll_state_code} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholder="State"
+                    placeholderTextColor={theme.placeholder} value={form.ll_state_code} editable={false} />
                 <Label text={"District"} />
-                <TextInput style={styles.input} value={form.ll_district_code} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholderTextColor={theme.placeholder} value={form.ll_district_code} editable={false} />
                 <Label text={"Mandal"} />
-                <TextInput style={styles.input} value={form.ll_mandal_code} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholder="Mandal"
+                    placeholderTextColor={theme.placeholder} value={form.ll_mandal_code} editable={false} />
                 <Label text={"Panchayat"} />
-                <TextInput style={styles.input} value={form.ll_panchayat_code} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholderTextColor={theme.placeholder} value={form.ll_panchayat_code} editable={false} />
                 <Label text={"Village"} />
-                <TextInput style={styles.input} value={form.ll_village_code} editable={false} />
+                <TextInput style={[
+                    styles.input,
+                    {
+                        backgroundColor: theme.inputBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                    }
+                ]}
+                    placeholderTextColor={theme.placeholder} value={form.ll_village_code} editable={false} />
 
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="Co-Applicant Name *"
                     value={form.coApplicant}
                     onChangeText={(v) => setForm({ ...form, coApplicant: v })}
                 />
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="Land owner 1"
                     value={form.owner1}
                     onChangeText={(v) => setForm({ ...form, owner1: v })}
                 />
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="Land owner 2"
                     value={form.owner2}
                     onChangeText={(v) => setForm({ ...form, owner2: v })}
                 />
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="Khata Number"
                     value={form.khata_no}
                     onChangeText={(v) => setForm({ ...form, khata_no: v })}
@@ -354,10 +475,18 @@ export default function CoApplicantRegistration() {
 
                 {/* ---------------- BANK DETAILS ---------------- */}
 
-                <Text style={styles.section}>Co-Applicant Bank Details</Text>
+                <Text style={[styles.section, { color: theme.text }]}>Co-Applicant Bank Details</Text>
 
                 {/* STATE */}
-                <View style={styles.pickerWrap}>
+                <View
+                    style={[
+                        styles.pickerWrap,
+                        {
+                            borderColor: theme.border,
+                            backgroundColor: theme.inputBg
+                        }
+                    ]}
+                >
                     <Picker
                         selectedValue={form.bank_state}
                         onValueChange={(v) => {
@@ -371,6 +500,9 @@ export default function CoApplicantRegistration() {
                             });
                             loadDistricts(v);
                         }}
+                        style={{
+                            color: theme.text,
+                        }}
                     >
                         <Picker.Item label="Select State *" value="" />
                         {states.map((s) => (
@@ -380,7 +512,15 @@ export default function CoApplicantRegistration() {
                 </View>
 
                 {/* DISTRICT */}
-                <View style={styles.pickerWrap}>
+                <View
+                    style={[
+                        styles.pickerWrap,
+                        {
+                            borderColor: theme.border,
+                            backgroundColor: theme.inputBg
+                        }
+                    ]}
+                >
                     <Picker
                         selectedValue={form.bank_district}
                         enabled={!!form.bank_state}
@@ -393,6 +533,9 @@ export default function CoApplicantRegistration() {
                                 ifsc: "",
                             });
                         }}
+                        style={{
+                            color: theme.text,
+                        }}
                     >
                         <Picker.Item label="Select District *" value="" />
                         {districts.map((d) => (
@@ -402,7 +545,15 @@ export default function CoApplicantRegistration() {
                 </View>
 
                 {/* BANK */}
-                <View style={styles.pickerWrap}>
+                <View
+                    style={[
+                        styles.pickerWrap,
+                        {
+                            borderColor: theme.border,
+                            backgroundColor: theme.inputBg
+                        }
+                    ]}
+                >
                     <Picker
                         selectedValue={form.bank_code}
                         enabled={!!form.bank_district}
@@ -415,6 +566,9 @@ export default function CoApplicantRegistration() {
                             });
                             loadBranches(form.bank_district, v);
                         }}
+                        style={{
+                            color: theme.text,
+                        }}
                     >
                         <Picker.Item label="Select Bank *" value="" />
                         {banks.map((b) => (
@@ -424,7 +578,15 @@ export default function CoApplicantRegistration() {
                 </View>
 
                 {/* BRANCH */}
-                <View style={styles.pickerWrap}>
+                <View
+                    style={[
+                        styles.pickerWrap,
+                        {
+                            borderColor: theme.border,
+                            backgroundColor: theme.inputBg
+                        }
+                    ]}
+                >
                     <Picker
                         selectedValue={form.branch_code}
                         enabled={!!form.bank_code}
@@ -440,6 +602,9 @@ export default function CoApplicantRegistration() {
                                 return updated;
                             });
                         }}
+                        style={{
+                            color: theme.text,
+                        }}
                     >
                         <Picker.Item label="Select Branch *" value="" />
                         {branches.map((b) => (
@@ -450,21 +615,40 @@ export default function CoApplicantRegistration() {
 
                 {/* IFSC (AUTO) */}
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="IFSC Code"
                     value={form.ifsc}
                     editable={false}
                 />
 
                 <TextInput
-                    style={styles.input}
+                    style={[
+                        styles.input,
+                        {
+                            backgroundColor: theme.inputBg,
+                            borderColor: theme.border,
+                            color: theme.text,
+                        }
+                    ]}
+                    placeholderTextColor={theme.placeholder}
                     placeholder="Account Number *"
                     value={form.account_no}
                     onChangeText={(v) => setForm({ ...form, account_no: v })}
                 />
 
-                <TouchableOpacity style={styles.btn} onPress={pickImage}>
-                    <Text style={styles.btnTxt}>Upload Photo (Optional)</Text>
+                <TouchableOpacity style={[
+                    styles.btn,
+                    { backgroundColor: theme.primary }
+                ]} onPress={pickImage}>
+                    <Text style={[styles.btnTxt, { color: theme.surface }]}>Upload Photo (Optional)</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -473,12 +657,14 @@ export default function CoApplicantRegistration() {
                     style={[
                         styles.btn,
                         {
-                            backgroundColor: isSubmitDisabled ? "#9e9e9e" : "green",
-                            opacity: isSubmitDisabled ? 0.6 : 1,
-                        },
+                            backgroundColor: isSubmitDisabled
+                                ? theme.border
+                                : theme.primary
+                        }
                     ]}
+
                 >
-                    <Text style={styles.btnTxt}>
+                    <Text style={[styles.btnTxt, { color: theme.surface }]}>
                         {isSubmitDisabled ? "Complete required fields" : "Submit"}
                     </Text>
                 </TouchableOpacity>
@@ -488,48 +674,54 @@ export default function CoApplicantRegistration() {
     );
 }
 
-const Label = ({ text, optional }: { text: string; optional?: boolean }) => (
-    <Text style={styles.label}>
-        {text}
-        {!optional && <Text style={styles.required}> *</Text>}
-    </Text>
-);
+const Label = ({ text, optional }: { text: string; optional?: boolean }) => {
+    const { theme } = useTheme();
+
+    return (
+        <Text style={[styles.label, { color: theme.text }]}>
+            {text}
+            {!optional && (
+                <Text style={{ color: theme.warning }}> *</Text>
+            )}
+        </Text>
+    );
+};
+
 
 /* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
-    container: { 
+    container: {
         padding: 14
     },
-    title: { 
-        fontSize: 18, 
-        fontWeight: "bold", 
-        marginBottom: 12 
+    title: {
+        fontSize: 18,
+        fontWeight: "bold",
+        marginBottom: 12
     },
     input: {
         borderWidth: 1,
-        borderColor: "#ccc",
         padding: 10,
         marginBottom: 10,
         borderRadius: 6,
     },
     label: {
         fontSize: 13,
-        color: "#333",
         marginTop: 12,
         marginBottom: 4,
         fontWeight: "500",
     },
     required: {
-        color: "#d32f2f",
+        // color: "#d32f2f",
     },
     btn: {
-        backgroundColor: "#1976d2",
         padding: 12,
         borderRadius: 6,
         alignItems: "center",
         marginBottom: 12,
     },
-    btnTxt: { color: "#fff", fontWeight: "600" },
+    btnTxt: {
+        fontWeight: "600"
+    },
     section: {
         fontSize: 16,
         fontWeight: "bold",
@@ -538,7 +730,6 @@ const styles = StyleSheet.create({
 
     pickerWrap: {
         borderWidth: 1,
-        borderColor: "#ccc",
         borderRadius: 6,
         marginBottom: 10,
     },

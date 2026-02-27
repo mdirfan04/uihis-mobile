@@ -1,18 +1,21 @@
 import { View, StyleSheet } from "react-native";
 import { Picker } from "@react-native-picker/picker";
+import { ThemeType } from "@/theme/colors";
 
 const PickerBox = ({
   value,
   onChange,
   items,
   disabled,
+  themedStyles,
 }: {
   value: string;
   onChange: (v: string) => void;
   items: [string, string][];
   disabled?: boolean;
+  themedStyles: any;
 }) => (
-  <View style={[styles.pickerWrapper, disabled && { opacity: 0.6 }]}>
+  <View style={[themedStyles.pickerWrapper, disabled && { opacity: 0.6 }]}>
     <Picker
       selectedValue={value}
       onValueChange={onChange}
@@ -27,12 +30,12 @@ const PickerBox = ({
 
 export default PickerBox
 
-const styles = StyleSheet.create({
+const styles = (theme: ThemeType) => StyleSheet.create({
     pickerWrapper: {
-    borderWidth: 1,
-    borderColor: "#cfd8dc",
-    borderRadius: 6,
-    backgroundColor: "#f9f9f9",
-    overflow: "hidden",
-  },
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 8,
+      backgroundColor: theme.inputBg,
+      overflow: "hidden",
+    },
 })
